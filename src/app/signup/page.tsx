@@ -1,9 +1,13 @@
 import type { Metadata } from "next";
 import { AuthShell } from "@/components/auth-shell";
 import { PageView } from "@/components/public-track";
+import { getDictionary } from "@/lib/i18n/server";
 import { SignupForm } from "./signup-form";
 
-export const metadata: Metadata = { title: "Join Fledge" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { d } = await getDictionary();
+  return { title: d.auth.signup.metadataTitle };
+}
 
 export default async function SignupPage({
   searchParams,
@@ -12,22 +16,22 @@ export default async function SignupPage({
 }) {
   const { role } = await searchParams;
   const initialRole = role === "founder" || role === "investor" ? role : undefined;
+  const { d } = await getDictionary();
 
   return (
     <AuthShell
-      eyebrow="Create account"
+      eyebrow={d.auth.signup.eyebrow}
       title={
         <>
-          Find your <em className="italic text-signal">match.</em>
+          {d.auth.signup.titleA} <em className="italic text-signal">{d.auth.signup.titleB}</em>
         </>
       }
+      flow={d.auth.flow}
       aside={
         <blockquote className="max-w-sm">
-          <p className="font-display text-4xl leading-tight">
-            “I need to know which investors are actually relevant to my startup.”
-          </p>
+          <p className="font-display text-4xl leading-tight">{d.auth.signup.quote}</p>
           <footer className="mt-6 font-mono text-xs uppercase tracking-[0.2em] text-paper/50">
-            Recurring founder pain · Assignment 3 interviews
+            {d.auth.signup.quoteFooter}
           </footer>
         </blockquote>
       }

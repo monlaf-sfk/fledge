@@ -3,14 +3,16 @@
 import { useActionState } from "react";
 import { FormAlert } from "@/components/auth-shell";
 import { updateName, type NameState } from "./actions";
+import { useI18n } from "@/lib/i18n/client";
 
 export function NameForm({ fullName }: { fullName: string }) {
   const [state, action, pending] = useActionState<NameState, FormData>(updateName, {});
+  const { d } = useI18n();
 
   return (
     <form action={action} className="space-y-3">
       <label className="block">
-        <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-ink-soft">Full name</span>
+        <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-ink-soft">{d.common.fullName}</span>
         <div className="mt-2 flex gap-2">
           <input
             name="fullName"
@@ -23,7 +25,7 @@ export function NameForm({ fullName }: { fullName: string }) {
             disabled={pending}
             className="shrink-0 rounded-xl bg-ink px-5 py-3 font-medium text-paper transition hover:bg-signal disabled:opacity-60"
           >
-            {pending ? "Saving…" : "Save"}
+            {pending ? d.common.saving : d.common.save}
           </button>
         </div>
       </label>

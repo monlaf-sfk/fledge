@@ -6,14 +6,15 @@ import { ArrowRight } from "lucide-react";
 import { signUp, type AuthState, type Role } from "@/app/auth/actions";
 import { Field, FormAlert } from "@/components/auth-shell";
 import { anonId } from "@/components/public-track";
-
-const roles: { value: Role; title: string; hint: string }[] = [
-  { value: "founder", title: "Founder", hint: "I'm raising for my startup" },
-  { value: "investor", title: "Investor", hint: "I'm looking for startups" },
-];
+import { useI18n } from "@/lib/i18n/client";
 
 export function SignupForm({ initialRole }: { initialRole?: Role }) {
   const [state, action, pending] = useActionState<AuthState, FormData>(signUp, {});
+  const { d } = useI18n();
+  const roles: { value: Role; title: string; hint: string }[] = [
+    { value: "founder", title: d.auth.signup.roles[0].title, hint: d.auth.signup.roles[0].hint },
+    { value: "investor", title: d.auth.signup.roles[1].title, hint: d.auth.signup.roles[1].hint },
+  ];
   const [role, setRole] = useState<Role | undefined>(state.fields?.role ?? initialRole);
   const [visitorId, setVisitorId] = useState("");
   useEffect(() => setVisitorId(anonId()), []);
@@ -23,7 +24,7 @@ export function SignupForm({ initialRole }: { initialRole?: Role }) {
       <div className="space-y-6">
         <FormAlert message={state.message} />
         <Link href="/login" className="inline-flex items-center gap-1.5 font-medium underline decoration-signal decoration-2 underline-offset-4">
-          Go to log in
+          {d.auth.signup.goToLogin}
           <ArrowRight className="size-4" aria-hidden />
         </Link>
       </div>
@@ -34,7 +35,7 @@ export function SignupForm({ initialRole }: { initialRole?: Role }) {
     <form action={action} className="space-y-5" noValidate>
       <input type="hidden" name="anon_id" value={visitorId} />
       <fieldset>
-        <legend className="font-mono text-[11px] uppercase tracking-[0.16em] text-ink-soft">I join as</legend>
+        <legend className="font-mono text-[11px] uppercase tracking-[0.16em] text-ink-soft">{d.auth.signup.roleLegend}</legend>
         <div className="mt-2 grid grid-cols-2 gap-3">
           {roles.map((r) => {
             const active = role === r.value;
@@ -64,9 +65,9 @@ export function SignupForm({ initialRole }: { initialRole?: Role }) {
         </div>
       </fieldset>
 
-      <Field label="Full name" name="fullName" autoComplete="name" required defaultValue={state.fields?.fullName} placeholder="Your full name" />
-      <Field label="Email" name="email" type="email" autoComplete="email" required defaultValue={state.fields?.email} placeholder="you@startup.kz" />
-      <Field label="Password" name="password" type="password" autoComplete="new-password" required minLength={8} placeholder="At least 8 characters" />
+      <Field label={d.common.fullName} name="fullName" autoComplete="name" required defaultValue={state.fields?.fullName} placeholder={d.auth.signup.fullNamePlaceholder} />
+      <Field label={d.common.email} name="email" type="email" autoComplete="email" required defaultValue={state.fields?.email} placeholder="you@startup.kz" />
+      <Field label={d.common.password} name="password" type="password" autoComplete="new-password" required minLength={8} placeholder={d.auth.signup.passwordPlaceholder} />
 
       <FormAlert error={state.error} />
 
@@ -75,13 +76,13 @@ export function SignupForm({ initialRole }: { initialRole?: Role }) {
         disabled={pending}
         className="w-full rounded-2xl bg-signal px-6 py-4 text-lg font-medium text-white transition hover:bg-ink disabled:opacity-60"
       >
-        {pending ? "Creating account…" : role === "investor" ? "Create investor account" : role === "founder" ? "Create founder account" : "Create account"}
+        {pending ? d.auth.signup.creating : role === "investor" ? d.auth.signup.submitInvestor : role === "founder" ? d.auth.signup.submitFounder : d.auth.signup.submitGeneric}
       </button>
 
       <p className="text-center text-sm text-ink-soft">
-        Already on Fledge?{" "}
+        {d.auth.signup.already}{" "}
         <Link href="/login" className="font-medium text-ink underline decoration-signal decoration-2 underline-offset-4">
-          Log in
+          {d.auth.signup.submitLogin}
         </Link>
       </p>
     </form>

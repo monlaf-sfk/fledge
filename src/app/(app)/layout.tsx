@@ -1,11 +1,14 @@
 import { Logo } from "@/components/logo";
+import { LanguageSwitcher } from "@/components/language-switcher";
 import { AccountLink, NavLinks } from "@/components/nav-links";
 import { AnalyticsProvider } from "@/components/analytics-provider";
 import { signOut } from "@/app/auth/actions";
 import { requireSession } from "@/lib/session";
+import { getDictionary } from "@/lib/i18n/server";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const { role, fullName, ownCardId, isAdmin, isTest, userId } = await requireSession();
+  const { d } = await getDictionary();
 
   return (
     <div className="min-h-screen">
@@ -14,16 +17,19 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-4">
           <Logo />
           {(ownCardId || isAdmin) && <NavLinks isAdmin={isAdmin} />}
-          {ownCardId || isAdmin ? (
-            <AccountLink fullName={fullName} role={role} />
-          ) : (
-            // Mid-onboarding there is no account page yet; keep a way out.
-            <form action={signOut}>
-              <button className="rounded-full border border-ink/20 px-4 py-2 text-sm font-medium transition hover:border-ink">
-                Log out
-              </button>
-            </form>
-          )}
+          <div className="flex items-center gap-3">
+            <LanguageSwitcher />
+            {ownCardId || isAdmin ? (
+              <AccountLink fullName={fullName} role={role} />
+            ) : (
+              // Mid-onboarding there is no account page yet; keep a way out.
+              <form action={signOut}>
+                <button className="rounded-full border border-ink/20 px-4 py-2 text-sm font-medium transition hover:border-ink">
+                  {d.common.logOut}
+                </button>
+              </form>
+            )}
+          </div>
         </div>
         {(ownCardId || isAdmin) && (
           <div className="border-t border-line md:hidden">

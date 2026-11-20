@@ -1,28 +1,28 @@
+"use client";
+
 import { Check, Lock } from "lucide-react";
-import {
-  INVESTOR_TYPE_LABEL,
-  STAGE_LABEL,
-  usd,
-  type InvestorCard,
-  type StartupCard,
-} from "@/lib/catalog";
+import { usd, type InvestorCard, type StartupCard } from "@/lib/catalog";
+import { investorTypeLabel, stageLabel } from "@/lib/i18n/labels";
+import { useI18n } from "@/lib/i18n/client";
 import type { Fit } from "@/lib/scoring";
 
 export function DemoBadge() {
+  const { d } = useI18n();
   return (
     <span
       className="rounded-full border border-dashed border-current px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.14em] opacity-70"
-      title="Demo profile for the prototype — not a real company"
+      title={d.cards.demoTitle}
     >
-      Demo
+      {d.common.demo}
     </span>
   );
 }
 
 function FitBadge({ fit }: { fit: Fit }) {
+  const { d } = useI18n();
   return (
     <span className="rounded-full bg-signal/15 px-2.5 py-0.5 font-mono text-[11px] uppercase tracking-[0.12em] text-signal">
-      {fit.score}% fit
+      {d.common.fit.replace("{score}", String(fit.score))}
     </span>
   );
 }
@@ -53,10 +53,11 @@ function LockedNote({ text }: { text: string }) {
 }
 
 export function StartupCardView({ s, fit, locked = true }: { s: StartupCard; fit?: Fit; locked?: boolean }) {
+  const { d } = useI18n();
   return (
     <article className="rounded-[26px] border border-ink/15 bg-white p-6 shadow-[0_30px_60px_-30px_rgba(20,38,31,0.45)] sm:p-7">
       <div className="flex items-center justify-between gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-ink-soft">
-        <span>Startup · {STAGE_LABEL[s.stage]}</span>
+        <span>{d.cards.startupLabel.replace("{stage}", stageLabel(d, s.stage))}</span>
         <span className="flex items-center gap-2">
           {s.is_demo && <DemoBadge />}
           {fit && <FitBadge fit={fit} />}
@@ -67,12 +68,12 @@ export function StartupCardView({ s, fit, locked = true }: { s: StartupCard; fit
       {s.problem && <p className="mt-3 text-sm leading-relaxed text-ink-soft/90">{s.problem}</p>}
       <dl className="mt-6 grid grid-cols-2 gap-2.5 text-sm sm:grid-cols-3">
         {[
-          ["Industry", s.industry],
-          ["Geography", s.geography],
-          ["Raising", s.funding_target_usd ? usd(s.funding_target_usd) : "—"],
-          ["Traction", s.traction_range],
-          ["Team", !s.team_size ? "—" : s.team_size === 1 ? "Solo founder" : `${s.team_size} people`],
-          ["Wants", s.looking_for.map((t) => INVESTOR_TYPE_LABEL[t]).join(", ") || "—"],
+          [d.cards.industry, s.industry],
+          [d.cards.geography, s.geography],
+          [d.cards.raising, s.funding_target_usd ? usd(s.funding_target_usd) : "—"],
+          [d.cards.traction, s.traction_range],
+          [d.cards.team, !s.team_size ? "—" : s.team_size === 1 ? d.cards.soloFounder : d.cards.people.replace("{count}", String(s.team_size))],
+          [d.cards.wants, s.looking_for.map((t) => investorTypeLabel(d, t)).join(", ") || "—"],
         ].map(([k, v]) => (
           <div key={k} className="rounded-xl bg-paper px-3 py-2">
             <dt className="font-mono text-[10px] uppercase tracking-wider text-ink-soft">{k}</dt>
@@ -81,16 +82,17 @@ export function StartupCardView({ s, fit, locked = true }: { s: StartupCard; fit
         ))}
       </dl>
       {fit && <Reasons fit={fit} />}
-      {locked && <LockedNote text="Founder identity, deck and detailed metrics unlock after a match" />}
+      {locked && <LockedNote text={d.cards.founderLocked} />}
     </article>
   );
 }
 
 export function InvestorCardView({ i, fit, locked = true }: { i: InvestorCard; fit?: Fit; locked?: boolean }) {
+  const { d } = useI18n();
   return (
     <article className="rounded-[26px] bg-moss p-6 text-paper shadow-[0_30px_60px_-30px_rgba(20,38,31,0.7)] sm:p-7">
       <div className="flex items-center justify-between gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-paper/60">
-        <span>Investor · {INVESTOR_TYPE_LABEL[i.investor_type]}</span>
+        <span>{d.cards.investorLabel.replace("{type}", investorTypeLabel(d, i.investor_type))}</span>
         <span className="flex items-center gap-2">
           {i.is_demo && <DemoBadge />}
           {fit && <FitBadge fit={fit} />}
@@ -100,10 +102,10 @@ export function InvestorCardView({ i, fit, locked = true }: { i: InvestorCard; f
       <p className="mt-3 text-paper/75">{i.thesis}</p>
       <dl className="mt-6 grid grid-cols-2 gap-2.5 text-sm">
         {[
-          ["Ticket", i.ticket_min_usd ? `${usd(i.ticket_min_usd)}–${usd(i.ticket_max_usd)}` : "—"],
-          ["Stages", i.stages.map((s) => STAGE_LABEL[s]).join(", ")],
-          ["Sectors", i.industries.join(", ")],
-          ["Geography", i.geographies.join(", ")],
+          [d.cards.ticket, i.ticket_min_usd ? `${usd(i.ticket_min_usd)}–${usd(i.ticket_max_usd)}` : "—"],
+          [d.cards.stages, i.stages.map((s) => stageLabel(d, s)).join(", ")],
+          [d.cards.sectors, i.industries.join(", ")],
+          [d.cards.geography, i.geographies.join(", ")],
         ].map(([k, v]) => (
           <div key={k} className="rounded-xl bg-paper/10 px-3 py-2">
             <dt className="font-mono text-[10px] uppercase tracking-wider text-paper/50">{k}</dt>
@@ -111,9 +113,9 @@ export function InvestorCardView({ i, fit, locked = true }: { i: InvestorCard; f
           </div>
         ))}
       </dl>
-      {i.portfolio && <p className="mt-4 text-sm text-paper/60">Portfolio: {i.portfolio}</p>}
+      {i.portfolio && <p className="mt-4 text-sm text-paper/60">{d.cards.portfolio}: {i.portfolio}</p>}
       {fit && <Reasons fit={fit} dark />}
-      {locked && <LockedNote text="Direct contacts unlock after a match" />}
+      {locked && <LockedNote text={d.cards.contactsLocked} />}
     </article>
   );
 }

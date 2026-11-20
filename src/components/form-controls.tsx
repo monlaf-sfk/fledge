@@ -35,17 +35,19 @@ export function TextArea({
 export function Select({
   label,
   options,
+  placeholder = "Choose…",
   ...props
 }: React.SelectHTMLAttributes<HTMLSelectElement> & {
   label: string;
   options: readonly { value: string; label: string }[];
+  placeholder?: string;
 }) {
   return (
     <label className="block">
       <span className={labelCls}>{label}</span>
       <select {...props} className={`${inputCls} appearance-none`}>
         <option value="" disabled>
-          Choose…
+          {placeholder}
         </option>
         {options.map((o) => (
           <option key={o.value} value={o.value}>

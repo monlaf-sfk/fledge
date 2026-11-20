@@ -13,6 +13,7 @@ import {
 } from "@/lib/catalog";
 import { requireSession } from "@/lib/session";
 import { track } from "@/lib/track";
+import { getDictionary } from "@/lib/i18n/server";
 
 export type OnboardingState = { error?: string };
 
@@ -50,7 +51,8 @@ function cleanUrl(v: string) {
 
 export async function saveFounder(_prev: OnboardingState, f: FormData): Promise<OnboardingState> {
   const { supabase, userId, role, ownCardId, fullName, email } = await requireSession();
-  if (role !== "founder") return { error: "Only founders can create a startup profile." };
+  const { d } = await getDictionary();
+  if (role !== "founder") return { error: d.onboarding.errors.founderOnly };
 
   const card = {
     owner_id: userId,
@@ -68,39 +70,39 @@ export async function saveFounder(_prev: OnboardingState, f: FormData): Promise<
     updated_at: new Date().toISOString(),
   };
 
-  if (card.name.length < 2) return { error: "Enter the startup name." };
-  if (card.pitch.length < 10 || card.pitch.length > 140) return { error: "One-line pitch must be 10–140 characters." };
-  if (card.problem.length > 600) return { error: "Problem description must be at most 600 characters." };
+  if (card.name.length < 2) return { error: d.onboarding.errors.enterStartupName };
+  if (card.pitch.length < 10 || card.pitch.length > 140) return { error: d.onboarding.errors.pitchLength };
+  if (card.problem.length > 600) return { error: d.onboarding.errors.problemLength };
   if (card.industry === OTHER_INDUSTRY) {
     const typed = cleanIndustry(str(f, "industry_other"));
-    if (!typed) return { error: "Type your industry (2–40 characters)." };
+    if (!typed) return { error: d.onboarding.errors.typeIndustry };
     card.industry = typed;
   } else if (!oneOf(INDUSTRIES, card.industry)) {
-    return { error: "Choose an industry." };
+    return { error: d.onboarding.errors.chooseIndustry };
   }
-  if (!oneOf(STAGES, card.stage)) return { error: "Choose a stage." };
+  if (!oneOf(STAGES, card.stage)) return { error: d.onboarding.errors.chooseStage };
   if (card.geography === OTHER_INDUSTRY) {
     const typed = cleanGeography(str(f, "geography_other"));
-    if (!typed) return { error: "Type your country or city (2–40 characters)." };
+    if (!typed) return { error: d.onboarding.errors.typeGeography };
     card.geography = typed;
   } else if (!oneOf(GEOGRAPHIES, card.geography)) {
-    return { error: "Choose a geography." };
+    return { error: d.onboarding.errors.chooseGeography };
   }
-  if (!oneOf(TRACTION_RANGES, card.traction_range)) return { error: "Choose a traction range." };
-  if (!(card.funding_target_usd > 0)) return { error: "Enter the funding target in USD." };
-  if (!(card.team_size >= 1 && card.team_size <= 500)) return { error: "Team size must be 1–500." };
-  if (!card.looking_for.length) return { error: "Choose at least one investor type you are looking for." };
+  if (!oneOf(TRACTION_RANGES, card.traction_range)) return { error: d.onboarding.errors.chooseTraction };
+  if (!(card.funding_target_usd > 0)) return { error: d.onboarding.errors.fundingTarget };
+  if (!(card.team_size >= 1 && card.team_size <= 500)) return { error: d.onboarding.errors.teamSize };
+  if (!card.looking_for.length) return { error: d.onboarding.errors.chooseInvestorTypeLooking };
 
   const linkedin = cleanUrl(str(f, "linkedin_url"));
   const deck = cleanUrl(str(f, "deck_url"));
-  if (linkedin === null || deck === null) return { error: "LinkedIn and deck must be valid links." };
+  if (linkedin === null || deck === null) return { error: d.onboarding.errors.invalidLinks };
 
   const { data: saved, error } = await supabase
     .from("startups")
     .upsert(card, { onConflict: "owner_id" })
     .select("id")
     .single();
-  if (error || !saved) return { error: error?.message ?? "Could not save the startup." };
+  if (error || !saved) return { error: error?.message ?? d.onboarding.errors.saveStartupFailed };
 
   const { error: privErr } = await supabase.from("startup_private").upsert({
     startup_id: saved.id,
@@ -125,7 +127,8 @@ export async function saveFounder(_prev: OnboardingState, f: FormData): Promise<
 
 export async function saveInvestor(_prev: OnboardingState, f: FormData): Promise<OnboardingState> {
   const { supabase, userId, role, ownCardId, email } = await requireSession();
-  if (role !== "investor") return { error: "Only investors can create an investment profile." };
+  const { d } = await getDictionary();
+  if (role !== "investor") return { error: d.onboarding.errors.investorOnly };
 
   const card = {
     owner_id: userId,
@@ -141,26 +144,26 @@ export async function saveInvestor(_prev: OnboardingState, f: FormData): Promise
     updated_at: new Date().toISOString(),
   };
 
-  if (card.display_name.length < 2) return { error: "Enter your name or fund name." };
-  if (!oneOf(INVESTOR_TYPES, card.investor_type)) return { error: "Choose the investor type." };
-  if (card.thesis.length < 10 || card.thesis.length > 600) return { error: "Thesis must be 10–600 characters." };
-  if (!card.industries.length) return { error: "Choose at least one industry." };
-  if (!card.stages.length) return { error: "Choose at least one stage." };
-  if (!card.geographies.length) return { error: "Choose at least one geography." };
-  if (!(card.ticket_min_usd > 0)) return { error: "Enter the minimum ticket in USD." };
-  if (!(card.ticket_max_usd >= card.ticket_min_usd)) return { error: "Maximum ticket must be at least the minimum." };
-  if (card.portfolio.length > 400) return { error: "Portfolio must be at most 400 characters." };
+  if (card.display_name.length < 2) return { error: d.onboarding.errors.enterNameFund };
+  if (!oneOf(INVESTOR_TYPES, card.investor_type)) return { error: d.onboarding.errors.chooseInvestorType };
+  if (card.thesis.length < 10 || card.thesis.length > 600) return { error: d.onboarding.errors.thesisLength };
+  if (!card.industries.length) return { error: d.onboarding.errors.chooseIndustryOne };
+  if (!card.stages.length) return { error: d.onboarding.errors.chooseStageOne };
+  if (!card.geographies.length) return { error: d.onboarding.errors.chooseGeographyOne };
+  if (!(card.ticket_min_usd > 0)) return { error: d.onboarding.errors.minTicket };
+  if (!(card.ticket_max_usd >= card.ticket_min_usd)) return { error: d.onboarding.errors.maxTicket };
+  if (card.portfolio.length > 400) return { error: d.onboarding.errors.portfolioLength };
 
   const linkedin = cleanUrl(str(f, "linkedin_url"));
   const website = cleanUrl(str(f, "website_url"));
-  if (linkedin === null || website === null) return { error: "LinkedIn and website must be valid links." };
+  if (linkedin === null || website === null) return { error: d.onboarding.errors.invalidLinksInvestor };
 
   const { data: saved, error } = await supabase
     .from("investor_profiles")
     .upsert(card, { onConflict: "owner_id" })
     .select("id")
     .single();
-  if (error || !saved) return { error: error?.message ?? "Could not save the profile." };
+  if (error || !saved) return { error: error?.message ?? d.onboarding.errors.saveProfileFailed };
 
   const { error: privErr } = await supabase.from("investor_private").upsert({
     investor_id: saved.id,

@@ -9,12 +9,17 @@ import {
 } from "@/lib/catalog";
 import { fitScore } from "@/lib/scoring";
 import { requireOnboarded } from "@/lib/session";
+import { getDictionary } from "@/lib/i18n/server";
 import { SavedActions } from "./saved-actions";
 
-export const metadata: Metadata = { title: "Saved · Fledge" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { d } = await getDictionary();
+  return { title: d.saved.metadataTitle };
+}
 
 export default async function SavedPage() {
   const { supabase, userId, role, ownCardId } = await requireOnboarded();
+  const { d } = await getDictionary();
   const founder = role === "founder";
 
   const [{ data: rows }, { data: own }] = await Promise.all([
@@ -35,24 +40,24 @@ export default async function SavedPage() {
 
   return (
     <main className="mx-auto max-w-6xl px-5 pb-24 pt-10">
-      <p className="font-mono text-xs uppercase tracking-[0.2em] text-ink-soft">Saved · {items.length}</p>
+      <p className="font-mono text-xs uppercase tracking-[0.2em] text-ink-soft">{d.saved.eyebrow.replace("{count}", String(items.length))}</p>
       <h1 className="mt-4 font-display text-[clamp(2.4rem,5vw,3.8rem)] leading-[0.95] tracking-tight">
-        Worth a second look.
+        {d.saved.title}
       </h1>
 
       {items.length === 0 ? (
         <div className="mt-10 rounded-[26px] border-2 border-dashed border-ink/20 p-10 text-center">
-          <p className="text-ink-soft">Nothing saved yet. Press Save in Discover to keep a profile for later.</p>
+          <p className="text-ink-soft">{d.saved.empty}</p>
           <Link href="/discover" className="mt-6 inline-block rounded-full bg-ink px-5 py-3 font-medium text-paper hover:bg-signal">
-            Go to Discover
+            {d.common.goToDiscover}
           </Link>
         </div>
       ) : (
         <div className="mt-10 grid gap-8 md:grid-cols-2">
           {items.map((card) => {
             const fit = founder
-              ? fitScore(own as StartupCard, card as InvestorCard)
-              : fitScore(card as StartupCard, own as InvestorCard);
+              ? fitScore(own as StartupCard, card as InvestorCard, d)
+              : fitScore(card as StartupCard, own as InvestorCard, d);
             return (
               <div key={card.id} className="space-y-3">
                 {founder ? (

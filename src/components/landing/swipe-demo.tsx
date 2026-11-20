@@ -5,17 +5,15 @@ import { Heart, Lock, X } from "lucide-react";
 import { trackPublic } from "@/app/track-actions";
 import { anonId } from "@/components/public-track";
 import { captureClient } from "@/components/analytics-provider";
+import { useI18n } from "@/lib/i18n/client";
 
 // Playable demo on the landing page: drag a card right (Interested) or left (Pass).
 // Some demo investors "like you back" and fire a match with confetti.
 type DemoCard = { name: string; type: string; thesis: string; fit: number; tags: string[]; match: boolean };
 
-const CARDS: DemoCard[] = [
-  { name: "Steppe Angels", type: "Angel syndicate", thesis: "First-time founders in Central Asia, hands-on mentoring.", fit: 100, tags: ["Fintech", "Pre-seed–Seed", "$25–100K"], match: true },
-  { name: "Silk Road Ventures", type: "VC fund", thesis: "B2B software and fintech scaling across CIS.", fit: 85, tags: ["SaaS", "Seed–A", "$200K–1.5M"], match: false },
-  { name: "Nomad Climate Fund", type: "VC fund", thesis: "Climate, energy and agriculture technology.", fit: 35, tags: ["Climate", "Pre-seed", "$100–500K"], match: false },
-  { name: "Astana Launch Lab", type: "Accelerator", thesis: "12-week programme for teams with a working prototype.", fit: 65, tags: ["Edtech", "Idea–Pre-seed", "$20–50K"], match: true },
-];
+const DEMO_NAMES = ["Steppe Angels", "Silk Road Ventures", "Nomad Climate Fund", "Astana Launch Lab"] as const;
+const DEMO_MATCH = [true, false, false, true] as const;
+const DEMO_FIT = [100, 85, 35, 65] as const;
 
 const COLORS = ["#e8541c", "#1f8a62", "#f4efe4", "#2a78d6", "#ffb347"];
 
@@ -66,6 +64,13 @@ function burst(canvas: HTMLCanvasElement) {
 }
 
 export function SwipeDemo() {
+  const { d } = useI18n();
+  const CARDS: DemoCard[] = DEMO_NAMES.map((name, i) => ({
+    name,
+    ...d.landing.demo.cards[i],
+    fit: DEMO_FIT[i],
+    match: DEMO_MATCH[i],
+  }));
   const [index, setIndex] = useState(0);
   const [drag, setDrag] = useState({ x: 0, active: false });
   const [leaving, setLeaving] = useState<"left" | "right" | null>(null);
@@ -156,7 +161,7 @@ export function SwipeDemo() {
               >
                 <div className="flex items-center justify-between font-mono text-[11px] uppercase tracking-[0.14em] text-paper/60">
                   <span>{c.type}</span>
-                  <span className="rounded-full bg-signal/20 px-2 py-0.5 text-signal">{c.fit}% fit</span>
+                  <span className="rounded-full bg-signal/20 px-2 py-0.5 text-signal">{d.common.fit.replace("{score}", String(c.fit))}</span>
                 </div>
                 <h3 className="mt-6 font-display text-4xl leading-none">{c.name}</h3>
                 <p className="mt-3 text-paper/75">{c.thesis}</p>
@@ -167,15 +172,15 @@ export function SwipeDemo() {
                 </ul>
                 <p className="absolute bottom-6 left-6 right-6 flex items-center gap-2 rounded-xl border border-dashed border-paper/25 px-3 py-2 text-xs text-paper/60">
                   <Lock className="size-3 shrink-0" aria-hidden />
-                  Contacts unlock after a mutual match
+                  {d.cards.contactsLocked}
                 </p>
                 {top && (
                   <>
                     <span className="absolute right-6 top-20 -rotate-12 rounded-lg border-4 border-signal px-3 py-1 font-display text-2xl italic text-signal" style={{ opacity: likeOpacity }}>
-                      INTERESTED
+                      {d.common.interested}
                     </span>
                     <span className="absolute left-6 top-20 rotate-12 rounded-lg border-4 border-paper/70 px-3 py-1 font-display text-2xl italic text-paper/80" style={{ opacity: passOpacity }}>
-                      PASS
+                      {d.common.pass}
                     </span>
                   </>
                 )}
@@ -187,11 +192,11 @@ export function SwipeDemo() {
           <div className="absolute inset-0 grid place-items-center rounded-[26px] border-2 border-dashed border-ink/25 p-8 text-center">
             <div>
               <p className="font-display text-3xl">
-                {likes > 0 ? "That's the whole flow." : "You passed on everyone."}
+                {likes > 0 ? d.landing.demo.noMoreFlow : d.landing.demo.passedAll}
               </p>
-              <p className="mt-3 text-ink-soft">Real profiles, real matches — sign up and your feed is ranked for you.</p>
+              <p className="mt-3 text-ink-soft">{d.landing.demo.demoBody}</p>
               <button onClick={() => { setIndex(0); setLikes(0); }} className="mt-6 rounded-full border-2 border-ink px-5 py-2 text-sm font-medium hover:border-signal hover:text-signal">
-                Play again
+                {d.landing.demo.playAgain}
               </button>
             </div>
           </div>
@@ -200,8 +205,8 @@ export function SwipeDemo() {
         {match && (
           <div role="status" className="absolute inset-0 z-20 grid place-items-center rounded-[26px] bg-ink/80 backdrop-blur-sm">
             <div className="rise text-center">
-              <p className="inline-block -rotate-6 rounded-xl border-4 border-signal px-5 py-2 font-display text-4xl italic text-signal">It&apos;s a match</p>
-              <p className="mt-4 text-paper">{match} is interested too.</p>
+              <p className="inline-block -rotate-6 rounded-xl border-4 border-signal px-5 py-2 font-display text-4xl italic text-signal">{d.landing.demo.itsMatch}</p>
+              <p className="mt-4 text-paper">{d.landing.demo.interestedToo.replace("{name}", match)}</p>
             </div>
           </div>
         )}
@@ -211,7 +216,7 @@ export function SwipeDemo() {
         <button
           onClick={() => decide("left")}
           disabled={!card}
-          aria-label="Pass"
+          aria-label={d.common.pass}
           className="grid h-16 w-16 place-items-center rounded-full border border-ink/15 bg-white text-ink shadow-lg transition hover:scale-110 disabled:opacity-40"
         >
           <X className="size-6" aria-hidden />
@@ -219,13 +224,13 @@ export function SwipeDemo() {
         <button
           onClick={() => decide("right")}
           disabled={!card}
-          aria-label="Interested"
+          aria-label={d.common.interested}
           className="grid h-16 w-16 place-items-center rounded-full bg-signal text-white shadow-lg shadow-signal/40 transition hover:scale-110 disabled:opacity-40"
         >
           <Heart className="size-6" aria-hidden />
         </button>
       </div>
-      <p className="mt-3 text-center font-mono text-xs text-ink-soft">Drag the card or use the buttons · demo profiles</p>
+      <p className="mt-3 text-center font-mono text-xs text-ink-soft">{d.landing.demo.dragHint}</p>
     </div>
   );
 }

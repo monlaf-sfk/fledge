@@ -8,25 +8,28 @@ import {
   INDUSTRIES,
   INVESTOR_COLUMNS,
   INVESTOR_TYPES,
-  INVESTOR_TYPE_LABEL,
   isListedGeography,
   isListedIndustry,
   OTHER_INDUSTRY,
   STAGES,
-  STAGE_LABEL,
   STARTUP_COLUMNS,
   TRACTION_RANGES,
   type InvestorCard,
   type StartupCard,
 } from "@/lib/catalog";
 import { requireSession } from "@/lib/session";
+import { getDictionary } from "@/lib/i18n/server";
 import { saveFounder, saveInvestor } from "./actions";
 import { OnboardingWizard } from "./wizard";
 
-export const metadata: Metadata = { title: "Your profile · Fledge" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { d } = await getDictionary();
+  return { title: d.onboarding.metadataTitle };
+}
 
 export default async function OnboardingPage() {
   const { supabase, role, ownCardId, email, fullName } = await requireSession();
+  const { d } = await getDictionary();
   const editing = Boolean(ownCardId);
 
   // New users get the 4-step wizard; the full form below is for editing and optional details.
@@ -41,23 +44,21 @@ export default async function OnboardingPage() {
   return (
     <main className="mx-auto max-w-3xl px-5 pb-24 pt-10">
       <p className="font-mono text-xs uppercase tracking-[0.2em] text-ink-soft">
-        Edit profile
+        {d.onboarding.editProfile}
       </p>
       <h1 className="mt-4 font-display text-[clamp(2.4rem,6vw,4rem)] leading-[0.95] tracking-tight">
         {role === "founder" ? (
           <>
-            Your startup, <em className="italic text-signal">structured.</em>
+            {d.onboarding.founderTitleA} <em className="italic text-signal">{d.onboarding.founderTitleB}</em>
           </>
         ) : (
           <>
-            Your thesis, <em className="italic text-signal">in filters.</em>
+            {d.onboarding.investorTitleA} <em className="italic text-signal">{d.onboarding.investorTitleB}</em>
           </>
         )}
       </h1>
       <p className="mt-4 max-w-xl text-ink-soft">
-        {role === "founder"
-          ? "Investors see the card section before a match. Your identity, deck and detailed metrics stay hidden until interest is mutual."
-          : "We rank startups by industry, stage, geography and ticket fit. Contacts are shared with founders only after a match."}
+        {role === "founder" ? d.onboarding.founderIntro : d.onboarding.investorIntro}
       </p>
       <div className="mt-10">
         {role === "founder" ? (
@@ -77,6 +78,7 @@ type FormProps = {
 };
 
 async function FounderForm({ supabase, ownCardId, email }: FormProps) {
+  const { d } = await getDictionary();
   let s: Partial<StartupCard> = {};
   let p: Record<string, string> = {};
   if (ownCardId) {
@@ -93,73 +95,74 @@ async function FounderForm({ supabase, ownCardId, email }: FormProps) {
       action={saveFounder}
       submitLabel={
         ownCardId ? (
-          "Save changes"
+          d.onboarding.saveChanges
         ) : (
           <>
-            Save and start discovering
+            {d.onboarding.saveAndDiscover}
             <ArrowRight className="size-5" aria-hidden />
           </>
         )
       }
-      pendingLabel="Saving…"
+      pendingLabel={d.common.saving}
     >
-      <Section title="Startup card" note="Visible to investors in the Discover feed.">
-        <TextField label="Startup name" name="name" defaultValue={s.name} required maxLength={80} />
+      <Section title={d.onboarding.startupCard} note={d.onboarding.startupCardNote}>
+        <TextField label={d.onboarding.name} name="name" defaultValue={s.name} required maxLength={80} />
         <TextField
-          label="One-line pitch"
+          label={d.onboarding.pitch}
           name="pitch"
           defaultValue={s.pitch}
           required
           maxLength={140}
-          hint="10–140 characters. Example: Automated bookkeeping for SMBs in Kazakhstan."
+          hint={d.onboarding.pitchHint}
         />
-        <TextArea label="Problem & solution" name="problem" defaultValue={s.problem} maxLength={600} />
+        <TextArea label={d.onboarding.problem} name="problem" defaultValue={s.problem} maxLength={600} />
         <div className="grid gap-5 sm:grid-cols-2">
           <SelectWithOther
-            label="Industry"
+            label={d.onboarding.industry}
             name="industry"
             otherName="industry_other"
             defaultValue={!s.industry ? "" : isListedIndustry(s.industry) ? s.industry : OTHER_INDUSTRY}
             otherValue={s.industry && !isListedIndustry(s.industry) ? s.industry : ""}
-            options={[...opts(INDUSTRIES), { value: OTHER_INDUSTRY, label: "Other…" }]}
-            placeholder="Your industry, e.g. Gaming"
+            options={[...opts(INDUSTRIES, d.catalog.industries), { value: OTHER_INDUSTRY, label: d.common.other }]}
+            placeholder={d.onboarding.industryPlaceholder}
           />
-          <Select label="Stage" name="stage" defaultValue={s.stage ?? ""} options={opts(STAGES, STAGE_LABEL)} required />
+          <Select label={d.onboarding.stage} name="stage" defaultValue={s.stage ?? ""} options={opts(STAGES, d.catalog.stages)} placeholder={d.common.choose} required />
           <SelectWithOther
-            label="Geography"
+            label={d.onboarding.geography}
             name="geography"
             otherName="geography_other"
             defaultValue={!s.geography ? "" : isListedGeography(s.geography) ? s.geography : OTHER_INDUSTRY}
             otherValue={s.geography && !isListedGeography(s.geography) ? s.geography : ""}
-            options={[...opts(GEOGRAPHIES), { value: OTHER_INDUSTRY, label: "Other…" }]}
-            placeholder="Country or city, e.g. Tajikistan"
+            options={[...opts(GEOGRAPHIES, d.catalog.geographies), { value: OTHER_INDUSTRY, label: d.common.other }]}
+            placeholder={d.onboarding.geographyPlaceholder}
           />
-          <Select label="Traction" name="traction_range" defaultValue={s.traction_range ?? ""} options={opts(TRACTION_RANGES)} required />
-          <MoneyField label="Funding target, USD" name="funding_target_usd" defaultValue={s.funding_target_usd} placeholder="300,000" />
-          <TextField label="Team size, people" name="team_size" inputMode="numeric" pattern="[0-9]*" maxLength={3} defaultValue={s.team_size} placeholder="5" required />
+          <Select label={d.onboarding.traction} name="traction_range" defaultValue={s.traction_range ?? ""} options={opts(TRACTION_RANGES, d.catalog.traction)} placeholder={d.common.choose} required />
+          <MoneyField label={d.onboarding.fundingTarget} name="funding_target_usd" defaultValue={s.funding_target_usd} placeholder="300,000" />
+          <TextField label={d.onboarding.teamSize} name="team_size" inputMode="numeric" pattern="[0-9]*" maxLength={3} defaultValue={s.team_size} placeholder="5" required />
         </div>
         <ChipGroup
-          label="Looking for"
+          label={d.onboarding.lookingFor}
           name="looking_for"
-          options={opts(INVESTOR_TYPES, INVESTOR_TYPE_LABEL)}
+          options={opts(INVESTOR_TYPES, d.catalog.investorTypes)}
           defaultValues={s.looking_for}
         />
       </Section>
 
-      <Section title="Unlocked after a match" note="Only matched investors can see this.">
-        <TextArea label="About you" name="founder_bio" defaultValue={p.founder_bio} maxLength={600} placeholder="Background, previous experience" />
+      <Section title={d.onboarding.unlockedMatch} note={d.onboarding.onlyMatchedInvestors}>
+        <TextArea label={d.onboarding.aboutYou} name="founder_bio" defaultValue={p.founder_bio} maxLength={600} placeholder={d.onboarding.aboutPlaceholder} />
         <div className="grid gap-5 sm:grid-cols-2">
-          <TextField label="LinkedIn" name="linkedin_url" defaultValue={p.linkedin_url} placeholder="linkedin.com/in/…" />
-          <TextField label="Contact email" name="contact_email" type="email" defaultValue={p.contact_email ?? email} />
+          <TextField label={d.onboarding.linkedin} name="linkedin_url" defaultValue={p.linkedin_url} placeholder="linkedin.com/in/…" />
+          <TextField label={d.onboarding.contactEmail} name="contact_email" type="email" defaultValue={p.contact_email ?? email} />
         </div>
-        <TextField label="Pitch deck link" name="deck_url" defaultValue={p.deck_url} placeholder="docsend.com/… or Google Drive" />
-        <TextArea label="Detailed metrics" name="detailed_metrics" defaultValue={p.detailed_metrics} maxLength={600} placeholder="MRR, growth, retention, CAC…" />
+        <TextField label={d.onboarding.deck} name="deck_url" defaultValue={p.deck_url} placeholder={d.onboarding.deckPlaceholder} />
+        <TextArea label={d.onboarding.metrics} name="detailed_metrics" defaultValue={p.detailed_metrics} maxLength={600} placeholder={d.onboarding.metricsPlaceholder} />
       </Section>
     </ActionForm>
   );
 }
 
 async function InvestorForm({ supabase, ownCardId, email }: FormProps) {
+  const { d } = await getDictionary();
   let i: Partial<InvestorCard> = {};
   let p: Record<string, string> = {};
   if (ownCardId) {
@@ -176,58 +179,59 @@ async function InvestorForm({ supabase, ownCardId, email }: FormProps) {
       action={saveInvestor}
       submitLabel={
         ownCardId ? (
-          "Save changes"
+          d.onboarding.saveChanges
         ) : (
           <>
-            Save and start discovering
+            {d.onboarding.saveAndDiscover}
             <ArrowRight className="size-5" aria-hidden />
           </>
         )
       }
-      pendingLabel="Saving…"
+      pendingLabel={d.common.saving}
     >
-      <Section title="Investor card" note="Visible to founders in the Discover feed.">
+      <Section title={d.onboarding.investorCard} note={d.onboarding.investorCardNote}>
         <div className="grid gap-5 sm:grid-cols-2">
-          <TextField label="Name or fund" name="display_name" defaultValue={i.display_name} required maxLength={80} />
+          <TextField label={d.onboarding.nameOrFund} name="display_name" defaultValue={i.display_name} required maxLength={80} />
           <Select
-            label="Investor type"
+            label={d.onboarding.investorType}
             name="investor_type"
             defaultValue={i.investor_type ?? ""}
-            options={opts(INVESTOR_TYPES, INVESTOR_TYPE_LABEL)}
+            options={opts(INVESTOR_TYPES, d.catalog.investorTypes)}
+            placeholder={d.common.choose}
             required
           />
         </div>
-        <TextArea label="Investment thesis" name="thesis" defaultValue={i.thesis} required maxLength={600} placeholder="What you invest in and why" />
-        <ChipGroup label="Industries" name="industries" options={opts(INDUSTRIES)} defaultValues={i.industries} />
+        <TextArea label={d.onboarding.thesis} name="thesis" defaultValue={i.thesis} required maxLength={600} placeholder={d.onboarding.thesisPlaceholder} />
+        <ChipGroup label={d.onboarding.industries} name="industries" options={opts(INDUSTRIES, d.catalog.industries)} defaultValues={i.industries} />
         <TextField
-          label="Other industries"
+          label={d.onboarding.otherIndustries}
           name="industries_other"
           maxLength={130}
           defaultValue={(i.industries ?? []).filter((x) => !isListedIndustry(x)).join(", ")}
-          placeholder="Optional, comma separated, e.g. Gaming, Biotech"
+          placeholder={d.onboarding.otherIndustriesPlaceholder}
         />
-        <ChipGroup label="Stages" name="stages" options={opts(STAGES, STAGE_LABEL)} defaultValues={i.stages} />
-        <ChipGroup label="Geographies" name="geographies" options={opts(GEOGRAPHIES)} defaultValues={i.geographies} />
+        <ChipGroup label={d.onboarding.stages} name="stages" options={opts(STAGES, d.catalog.stages)} defaultValues={i.stages} />
+        <ChipGroup label={d.onboarding.geographies} name="geographies" options={opts(GEOGRAPHIES, d.catalog.geographies)} defaultValues={i.geographies} />
         <TextField
-          label="Other geographies"
+          label={d.onboarding.otherGeographies}
           name="geographies_other"
           maxLength={130}
           defaultValue={(i.geographies ?? []).filter((x) => !isListedGeography(x)).join(", ")}
-          placeholder="Optional, comma separated, e.g. Tajikistan, Turkey"
+          placeholder={d.onboarding.otherGeographiesPlaceholder}
         />
         <div className="grid gap-5 sm:grid-cols-2">
-          <MoneyField label="Min ticket, USD" name="ticket_min_usd" defaultValue={i.ticket_min_usd} placeholder="25,000" />
-          <MoneyField label="Max ticket, USD" name="ticket_max_usd" defaultValue={i.ticket_max_usd} placeholder="100,000" />
+          <MoneyField label={d.onboarding.minTicket} name="ticket_min_usd" defaultValue={i.ticket_min_usd} placeholder="25,000" />
+          <MoneyField label={d.onboarding.maxTicket} name="ticket_max_usd" defaultValue={i.ticket_max_usd} placeholder="100,000" />
         </div>
-        <TextField label="Selected portfolio" name="portfolio" defaultValue={i.portfolio} maxLength={400} placeholder="Optional" />
+        <TextField label={d.onboarding.portfolio} name="portfolio" defaultValue={i.portfolio} maxLength={400} placeholder={d.common.optional} />
       </Section>
 
-      <Section title="Unlocked after a match" note="Only matched founders can see this.">
+      <Section title={d.onboarding.unlockedMatch} note={d.onboarding.onlyMatchedFounders}>
         <div className="grid gap-5 sm:grid-cols-2">
-          <TextField label="Contact email" name="contact_email" type="email" defaultValue={p.contact_email ?? email} />
-          <TextField label="LinkedIn" name="linkedin_url" defaultValue={p.linkedin_url} placeholder="linkedin.com/in/…" />
+          <TextField label={d.onboarding.contactEmail} name="contact_email" type="email" defaultValue={p.contact_email ?? email} />
+          <TextField label={d.onboarding.linkedin} name="linkedin_url" defaultValue={p.linkedin_url} placeholder="linkedin.com/in/…" />
         </div>
-        <TextField label="Website" name="website_url" defaultValue={p.website_url} placeholder="Optional" />
+        <TextField label={d.onboarding.website} name="website_url" defaultValue={p.website_url} placeholder={d.common.optional} />
       </Section>
     </ActionForm>
   );

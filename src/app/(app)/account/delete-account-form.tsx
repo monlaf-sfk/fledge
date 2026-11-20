@@ -3,15 +3,17 @@
 import { useActionState } from "react";
 import { FormAlert } from "@/components/auth-shell";
 import { deleteAccount, type DeleteAccountState } from "./actions";
+import { useI18n } from "@/lib/i18n/client";
 
 export function DeleteAccountForm() {
   const [state, action, pending] = useActionState<DeleteAccountState, FormData>(deleteAccount, {});
+  const { d } = useI18n();
 
   return (
     <form action={action} className="mt-5 space-y-3">
       <label className="block">
         <span className="text-sm text-ink-soft">
-          Type <strong className="font-mono text-ink">DELETE</strong> to confirm.
+          {d.account.deleteConfirmLead} <strong className="font-mono text-ink">DELETE</strong> {d.account.deleteConfirmTail}
         </span>
         <input
           name="confirmation"
@@ -27,7 +29,7 @@ export function DeleteAccountForm() {
         disabled={pending}
         className="rounded-2xl border-2 border-signal px-5 py-2.5 font-medium text-signal transition hover:bg-signal hover:text-white disabled:opacity-60"
       >
-        {pending ? "Deleting account…" : "Delete account"}
+        {pending ? d.account.deleting : d.account.deleteAccount}
       </button>
     </form>
   );

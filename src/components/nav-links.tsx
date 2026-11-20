@@ -2,16 +2,26 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useI18n } from "@/lib/i18n/client";
 
 const LINKS = [
-  { href: "/discover", label: "Discover" },
-  { href: "/saved", label: "Saved" },
-  { href: "/matches", label: "Matches" },
-];
+  { href: "/discover", key: "discover" },
+  { href: "/saved", key: "saved" },
+  { href: "/matches", key: "matches" },
+] as const;
 
 export function NavLinks({ mobile = false, isAdmin = false }: { mobile?: boolean; isAdmin?: boolean }) {
   const path = usePathname();
-  const links = isAdmin ? [...LINKS, { href: "/insights", label: "Insights" }] : LINKS;
+  const { d } = useI18n();
+  const labels: Record<(typeof LINKS)[number]["key"] | "insights", string> = {
+    discover: d.common.discover,
+    saved: d.common.saved,
+    matches: d.common.matches,
+    insights: d.common.insights,
+  };
+  const links = isAdmin
+    ? [...LINKS.map((l) => ({ ...l, label: labels[l.key] })), { href: "/insights", key: "insights" as const, label: labels.insights }]
+    : LINKS.map((l) => ({ ...l, label: labels[l.key] }));
 
   return (
     <nav
@@ -42,6 +52,7 @@ export function NavLinks({ mobile = false, isAdmin = false }: { mobile?: boolean
 // Profile icon in the top-right corner: opens the Personal Account page (A9-01).
 export function AccountLink({ fullName, role }: { fullName: string; role: string }) {
   const path = usePathname();
+  const { d } = useI18n();
   const active = path.startsWith("/account");
   const initials = fullName
     .split(" ")
@@ -53,8 +64,8 @@ export function AccountLink({ fullName, role }: { fullName: string; role: string
   return (
     <Link
       href="/account"
-      aria-label="Personal account"
-      title="Personal account"
+      aria-label={d.nav.accountLabel}
+      title={d.nav.accountLabel}
       className={`group flex items-center gap-2 rounded-full border py-1 pl-1 pr-3 transition ${
         active ? "border-ink bg-ink text-paper" : "border-ink/20 hover:border-ink"
       }`}
@@ -66,7 +77,7 @@ export function AccountLink({ fullName, role }: { fullName: string; role: string
       >
         {initials || "?"}
       </span>
-      <span className="text-sm font-medium">Account</span>
+      <span className="text-sm font-medium">{d.common.account}</span>
     </Link>
   );
 }

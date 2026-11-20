@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useI18n } from "@/lib/i18n/client";
 
 // Client-side form fields for the profile edit form (registration formatting fix, A8-T4/T5).
 const labelCls = "font-mono text-[11px] uppercase tracking-[0.16em] text-ink-soft";
@@ -26,6 +27,7 @@ export function SelectWithOther({
   placeholder: string;
 }) {
   const [value, setValue] = useState(defaultValue);
+  const { d } = useI18n();
   return (
     <div>
       <label className="block">
@@ -38,7 +40,7 @@ export function SelectWithOther({
           className={`${inputCls} appearance-none`}
         >
           <option value="" disabled>
-            Choose…
+            {d.common.choose}
           </option>
           {options.map((o) => (
             <option key={o.value} value={o.value}>
@@ -50,7 +52,7 @@ export function SelectWithOther({
       {value === "Other" && (
         <input
           name={otherName}
-          aria-label={`${label}: your own`}
+          aria-label={label}
           defaultValue={otherValue}
           maxLength={40}
           required

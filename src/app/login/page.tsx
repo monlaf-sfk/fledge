@@ -1,9 +1,13 @@
 import type { Metadata } from "next";
 import { AuthShell } from "@/components/auth-shell";
 import { PageView } from "@/components/public-track";
+import { getDictionary } from "@/lib/i18n/server";
 import { LoginForm } from "./login-form";
 
-export const metadata: Metadata = { title: "Log in · Fledge" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { d } = await getDictionary();
+  return { title: d.auth.login.metadataTitle };
+}
 
 export default async function LoginPage({
   searchParams,
@@ -11,18 +15,20 @@ export default async function LoginPage({
   searchParams: Promise<{ next?: string; error?: string; signed_out?: string }>;
 }) {
   const { next, error, signed_out } = await searchParams;
+  const { d } = await getDictionary();
 
   return (
     <AuthShell
-      eyebrow="Welcome back"
+      eyebrow={d.auth.login.eyebrow}
       title={
         <>
-          Back to the <em className="italic text-signal">feed.</em>
+          {d.auth.login.titleA} <em className="italic text-signal">{d.auth.login.titleB}</em>
         </>
       }
+      flow={d.auth.flow}
       aside={
         <div className="max-w-sm space-y-4">
-          {["Pass", "Save", "Interested"].map((a, i) => (
+          {[d.auth.login.actionPass, d.auth.login.actionSave, d.auth.login.actionInterested].map((a, i) => (
             <div
               key={a}
               className={`flex items-center justify-between rounded-2xl px-6 py-5 font-display text-3xl ${

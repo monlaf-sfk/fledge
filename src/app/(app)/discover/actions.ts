@@ -3,6 +3,7 @@
 import { requireOnboarded } from "@/lib/session";
 import { track } from "@/lib/track";
 import { captureServer } from "@/lib/analytics/server";
+import { getDictionary } from "@/lib/i18n/server";
 
 export type SwipeAction = "pass" | "save" | "interested";
 export type SwipeResult = { matchId?: string; error?: string };
@@ -10,7 +11,8 @@ export type SwipeResult = { matchId?: string; error?: string };
 const ACTIONS: SwipeAction[] = ["pass", "save", "interested"];
 
 export async function swipe(targetId: string, action: SwipeAction, score: number): Promise<SwipeResult> {
-  if (!ACTIONS.includes(action)) return { error: "Unknown action." };
+  const { d } = await getDictionary();
+  if (!ACTIONS.includes(action)) return { error: d.discover.unknownAction };
   const { supabase, userId, role, ownCardId } = await requireOnboarded();
 
   const column = role === "founder" ? "investor_id" : "startup_id";

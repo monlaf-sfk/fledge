@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { sendMessage } from "./actions";
+import { useI18n } from "@/lib/i18n/client";
 
 export type ChatMessage = { id: string; body: string; mine: boolean; created_at: string };
 
@@ -15,6 +16,7 @@ export function Chat({ matchId, messages, otherName, demo }: {
   demo: boolean;
 }) {
   const router = useRouter();
+  const { d } = useI18n();
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -49,7 +51,7 @@ export function Chat({ matchId, messages, otherName, demo }: {
       <div className="flex-1 space-y-3 overflow-y-auto p-5">
         {messages.length === 0 && (
           <p className="py-10 text-center text-sm text-ink-soft">
-            Say hi to {otherName}. A short intro and a proposed call time work best.
+            {d.matches.chatEmpty.replace("{name}", otherName)}
           </p>
         )}
         {messages.map((m) => (
@@ -70,7 +72,7 @@ export function Chat({ matchId, messages, otherName, demo }: {
       </div>
       {demo && (
         <p className="border-t border-line bg-paper px-5 py-2 text-xs text-ink-soft">
-          Demo profile — messages are saved, but nobody will reply.
+          {d.matches.demoNote}
         </p>
       )}
       <form onSubmit={submit} className="flex gap-2 border-t border-line p-3">
@@ -78,15 +80,15 @@ export function Chat({ matchId, messages, otherName, demo }: {
           value={text}
           onChange={(e) => setText(e.target.value)}
           maxLength={2000}
-          placeholder="Write a message…"
-          aria-label="Message"
+          placeholder={d.matches.messagePlaceholder}
+          aria-label={d.matches.messageAria}
           className="min-w-0 flex-1 rounded-xl border border-ink/15 bg-white px-4 py-3 outline-none focus:border-ink"
         />
         <button
           disabled={pending || !text.trim()}
           className="rounded-xl bg-signal px-5 py-3 font-medium text-white transition hover:bg-ink disabled:opacity-50"
         >
-          Send
+          {d.matches.send}
         </button>
       </form>
       {error && <p role="alert" className="px-5 pb-3 text-sm text-[#a8320a]">{error}</p>}

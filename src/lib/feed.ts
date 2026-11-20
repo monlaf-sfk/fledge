@@ -6,6 +6,7 @@ import {
 } from "./catalog";
 import { fitScore, type Fit } from "./scoring";
 import type { Session } from "./session";
+import type { Dictionary } from "./i18n/dictionaries";
 
 export type FeedItem =
   | { kind: "investor"; card: InvestorCard; fit: Fit }
@@ -13,7 +14,7 @@ export type FeedItem =
 
 // Ranked Discover feed: the other side's cards the user has not acted on yet,
 // highest fit first; real profiles before demo ones on equal score.
-export async function loadFeed({ supabase, userId, role, ownCardId }: Session): Promise<FeedItem[]> {
+export async function loadFeed({ supabase, userId, role, ownCardId }: Session, d: Dictionary): Promise<FeedItem[]> {
   const { data: swipes } = await supabase
     .from("swipes")
     .select("startup_id, investor_id")
@@ -29,7 +30,7 @@ export async function loadFeed({ supabase, userId, role, ownCardId }: Session): 
     const me = own as StartupCard;
     items = ((investors ?? []) as InvestorCard[])
       .filter((i) => !seen.has(i.id))
-      .map((card) => ({ kind: "investor" as const, card, fit: fitScore(me, card) }));
+      .map((card) => ({ kind: "investor" as const, card, fit: fitScore(me, card, d) }));
   } else {
     const [{ data: own }, { data: startups }] = await Promise.all([
       supabase.from("investor_profiles").select(INVESTOR_COLUMNS).eq("id", ownCardId!).single(),
@@ -38,7 +39,7 @@ export async function loadFeed({ supabase, userId, role, ownCardId }: Session): 
     const me = own as InvestorCard;
     items = ((startups ?? []) as StartupCard[])
       .filter((s) => !seen.has(s.id))
-      .map((card) => ({ kind: "startup" as const, card, fit: fitScore(card, me) }));
+      .map((card) => ({ kind: "startup" as const, card, fit: fitScore(card, me, d) }));
   }
 
   return items.sort(

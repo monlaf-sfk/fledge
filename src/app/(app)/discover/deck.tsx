@@ -14,13 +14,8 @@ import {
 } from "lucide-react";
 import { InvestorCardView, StartupCardView } from "@/components/cards";
 import type { FeedItem } from "@/lib/feed";
+import { useI18n } from "@/lib/i18n/client";
 import { swipe, trackCardView, type SwipeAction } from "./actions";
-
-const BUTTONS: { action: SwipeAction; label: string; Icon: LucideIcon; Key: LucideIcon; cls: string }[] = [
-  { action: "pass", label: "Pass", Icon: X, Key: ArrowLeft, cls: "bg-white text-ink hover:bg-paper-deep" },
-  { action: "save", label: "Save", Icon: Star, Key: ArrowDown, cls: "bg-white text-ink hover:bg-paper-deep" },
-  { action: "interested", label: "Interested", Icon: Heart, Key: ArrowRight, cls: "bg-signal text-white hover:bg-ink" },
-];
 
 const EXIT: Record<SwipeAction, string> = {
   pass: "-translate-x-[120%] -rotate-12 opacity-0",
@@ -34,13 +29,18 @@ const HINT_KEY = "fledge_hint_deck";
 
 type Toast = { text: string; href?: string; cta?: string };
 
-const TOAST: Record<SwipeAction, Toast> = {
-  pass: { text: "Skipped. This card will not show again." },
-  save: { text: "Saved for later.", href: "/saved", cta: "Open Saved" },
-  interested: { text: "Interest sent. If they are interested too, you match." },
-};
-
 export function Deck({ items, other }: { items: FeedItem[]; other: string }) {
+  const { d } = useI18n();
+  const BUTTONS: { action: SwipeAction; label: string; Icon: LucideIcon; Key: LucideIcon; cls: string }[] = [
+    { action: "pass", label: d.common.pass, Icon: X, Key: ArrowLeft, cls: "bg-white text-ink hover:bg-paper-deep" },
+    { action: "save", label: d.common.save, Icon: Star, Key: ArrowDown, cls: "bg-white text-ink hover:bg-paper-deep" },
+    { action: "interested", label: d.common.interested, Icon: Heart, Key: ArrowRight, cls: "bg-signal text-white hover:bg-ink" },
+  ];
+  const TOAST: Record<SwipeAction, Toast> = {
+    pass: { text: d.discover.toastPass },
+    save: { text: d.discover.toastSave, href: "/saved", cta: d.common.openSaved },
+    interested: { text: d.discover.toastInterested },
+  };
   // Track handled ids, not an index: a server refresh can hand us a shorter list.
   const [handled, setHandled] = useState<Set<string>>(() => new Set());
   const [total] = useState(items.length);
@@ -146,14 +146,14 @@ export function Deck({ items, other }: { items: FeedItem[]; other: string }) {
   if (!current) {
     return (
       <div className="rounded-[26px] border-2 border-dashed border-ink/20 p-10 text-center">
-        <p className="font-display text-3xl">No more {other} available.</p>
-        <p className="mt-3 text-ink-soft">Try again later — new profiles appear here as they join. Meanwhile, revisit the ones you saved.</p>
+        <p className="font-display text-3xl">{d.discover.noMoreTitle.replace("{other}", other)}</p>
+        <p className="mt-3 text-ink-soft">{d.discover.noMoreBody}</p>
         <div className="mt-8 flex justify-center gap-3">
           <Link href="/saved" className="rounded-full bg-ink px-5 py-3 font-medium text-paper hover:bg-signal">
-            Open Saved
+            {d.common.openSaved}
           </Link>
           <Link href="/matches" className="rounded-full border-2 border-ink px-5 py-3 font-medium hover:border-signal hover:text-signal">
-            Matches
+            {d.common.matches}
           </Link>
         </div>
       </div>
@@ -168,17 +168,17 @@ export function Deck({ items, other }: { items: FeedItem[]; other: string }) {
         <div role="note" className="mb-5 flex items-start gap-4 rounded-2xl border border-signal/40 bg-signal/10 p-4 text-sm">
           <Lightbulb className="mt-0.5 size-5 shrink-0 text-signal" aria-hidden />
           <div className="flex-1 space-y-1">
-            <p><b>Drag the card right</b> to show interest, <b>left</b> to skip it.</p>
+            <p><b>{d.discover.hintDragBold}</b> {d.discover.hintDragRest} <b>{d.discover.hintLeftBold}</b> {d.discover.hintLeftRest}</p>
             <p className="flex flex-wrap items-center gap-1">
-              <b>Save</b> keeps it for later in Saved. Buttons and
+              <b>{d.discover.hintSaveBold}</b> {d.discover.hintSaveRest.split("{keys}")[0]}
               <ArrowLeft className="size-3" aria-hidden />
               <ArrowDown className="size-3" aria-hidden />
               <ArrowRight className="size-3" aria-hidden />
-              keys work too.
+              {d.discover.hintSaveRest.split("{keys}")[1]}
             </p>
           </div>
           <button onClick={dismissHint} className="shrink-0 rounded-full bg-ink px-4 py-1.5 font-medium text-paper hover:bg-signal">
-            Got it
+            {d.common.gotIt}
           </button>
         </div>
       )}
@@ -215,14 +215,14 @@ export function Deck({ items, other }: { items: FeedItem[]; other: string }) {
                   style={{ opacity: Math.min(1, Math.max(0, drag.dx / SWIPE_AT)) }}
                   className="pointer-events-none absolute left-6 top-6 -rotate-12 rounded-xl border-4 border-signal bg-paper/90 px-4 py-1 font-display text-3xl font-semibold italic text-signal"
                 >
-                  Interested
+                  {d.common.interested}
                 </span>
                 <span
                   aria-hidden
                   style={{ opacity: Math.min(1, Math.max(0, -drag.dx / SWIPE_AT)) }}
                   className="pointer-events-none absolute right-6 top-6 rotate-12 rounded-xl border-4 border-ink bg-paper/90 px-4 py-1 font-display text-3xl font-semibold italic text-ink"
                 >
-                  Pass
+                  {d.common.pass}
                 </span>
               </>
             )}
@@ -245,7 +245,7 @@ export function Deck({ items, other }: { items: FeedItem[]; other: string }) {
         ))}
       </div>
       <p className="mt-4 text-center font-mono text-xs text-ink-soft">
-        {position + 1} / {total} · ranked by fit · drag the card or use the buttons
+        {d.discover.rankNote.replace("{pos}", String(position + 1)).replace("{total}", String(total))}
       </p>
       {error && <p role="alert" className="mt-3 text-center text-sm text-[#a8320a]">{error}</p>}
 
@@ -266,21 +266,21 @@ export function Deck({ items, other }: { items: FeedItem[]; other: string }) {
       {match && (
         <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 grid place-items-center bg-ink/70 p-5 backdrop-blur-sm">
           <div className="rise w-full max-w-md rounded-[28px] bg-paper p-8 text-center">
-            <p className="font-mono text-xs uppercase tracking-[0.2em] text-ink-soft">You have a new match!</p>
+            <p className="font-mono text-xs uppercase tracking-[0.2em] text-ink-soft">{d.discover.newMatch}</p>
             <p className="mt-4 inline-block -rotate-6 rounded-xl border-4 border-signal px-5 py-2 font-display text-4xl font-semibold italic text-signal">
-              It&apos;s a match
+              {d.discover.itsMatch}
             </p>
             <p className="mt-6 text-lg">
-              You and <strong>{match.name}</strong> are both interested.
+              {d.discover.bothInterested} <strong>{match.name}</strong> {d.discover.bothInterestedTail}
             </p>
-            <p className="mt-2 text-sm text-ink-soft">Full profile and chat are now unlocked.</p>
+            <p className="mt-2 text-sm text-ink-soft">{d.discover.unlocked}</p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center">
               <Link href={`/matches/${match.id}`} className="inline-flex items-center justify-center gap-2 rounded-full bg-ink px-6 py-3 font-medium text-paper hover:bg-signal">
-                Open chat
+                {d.discover.openChat}
                 <ArrowRight className="size-4" aria-hidden />
               </Link>
               <button onClick={() => setMatch(null)} className="rounded-full border-2 border-ink px-6 py-3 font-medium">
-                Keep swiping
+                {d.discover.keepSwiping}
               </button>
             </div>
           </div>

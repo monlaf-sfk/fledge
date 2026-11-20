@@ -5,11 +5,13 @@ export function AuthShell({
   eyebrow,
   title,
   aside,
+  flow,
   children,
 }: {
   eyebrow: string;
   title: React.ReactNode;
   aside: React.ReactNode;
+  flow: string[];
   children: React.ReactNode;
 }) {
   return (
@@ -18,7 +20,12 @@ export function AuthShell({
         <Logo inverted />
         <div>{aside}</div>
         <p className="flex flex-wrap items-center gap-1.5 font-mono text-xs uppercase tracking-[0.2em] text-paper/40">
-          Discover <ArrowRight className="size-3" aria-hidden /> Evaluate <ArrowRight className="size-3" aria-hidden /> Match <ArrowRight className="size-3" aria-hidden /> Connect
+          {flow.map((step, i) => (
+            <span key={step} className="flex items-center gap-1.5">
+              {step}
+              {i < flow.length - 1 && <ArrowRight className="size-3" aria-hidden />}
+            </span>
+          ))}
         </p>
       </section>
       <section className="flex flex-col px-5 py-8 sm:px-10">

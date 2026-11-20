@@ -4,23 +4,28 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { AccountButton } from "@/components/landing/account-button";
+import { LanguageSwitcher } from "@/components/language-switcher";
 import { Logo } from "@/components/logo";
 import { TrackedLink } from "@/components/public-track";
+import { useI18n } from "@/lib/i18n/client";
 
 // Section navigation for the landing page. After the hero scrolls away a sticky header
 // appears with links to every section; the section in view is highlighted (scroll-spy).
 // Mobile: the same links as a horizontal scroll strip, plus a bottom bar with sign-up buttons.
-const SECTIONS = [
-  { id: "problem", label: "Problem" },
-  { id: "how", label: "How it works" },
-  { id: "try", label: "Try it" },
-  { id: "why", label: "Fit score" },
-  { id: "compare", label: "Compare" },
-  { id: "market", label: "Market" },
-  { id: "faq", label: "FAQ" },
-];
+const SECTION_IDS = ["problem", "how", "try", "why", "compare", "market", "faq"] as const;
 
 export function StickyCta({ signedIn = false }: { signedIn?: boolean }) {
+  const { d } = useI18n();
+  const labels: Record<(typeof SECTION_IDS)[number], string> = {
+    problem: d.landing.problemLabel,
+    how: d.landing.navHow,
+    try: d.landing.navTry,
+    why: d.landing.fitScore,
+    compare: d.landing.compareCapability,
+    market: d.landing.marketLabel,
+    faq: d.landing.navFaq,
+  };
+  const SECTIONS = SECTION_IDS.map((id) => ({ id, label: labels[id] }));
   const [shown, setShown] = useState(false);
   const [active, setActive] = useState<string | null>(null);
   const strip = useRef<HTMLDivElement>(null);
@@ -71,22 +76,23 @@ export function StickyCta({ signedIn = false }: { signedIn?: boolean }) {
       >
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-2.5">
           <Logo className="shrink-0" />
-          <nav aria-label="Sections" className="hidden items-center gap-0.5 lg:flex">
+          <nav aria-label={d.nav.sections} className="hidden items-center gap-0.5 lg:flex">
             {SECTIONS.map((s) => link(s))}
           </nav>
           <div className="flex shrink-0 items-center gap-2 text-sm">
+            <LanguageSwitcher />
             {signedIn ? (
               <AccountButton className="grid size-9 place-items-center rounded-full border border-ink/20 text-ink transition hover:border-signal hover:text-signal" />
             ) : (
               <>
                 <Link href="/login" className="rounded-full px-3 py-2 font-medium text-ink-soft transition hover:text-ink">
-                  Log in
+                  {d.common.logIn}
                 </Link>
                 <TrackedLink cta="sticky_founder" href="/signup?role=founder" className="hidden rounded-full md:inline-block bg-signal px-4 py-2 font-medium text-white transition hover:bg-ink">
-                  I&apos;m raising
+                  {d.landing.imRaising}
                 </TrackedLink>
                 <TrackedLink cta="sticky_investor" href="/signup?role=investor" className="hidden rounded-full md:inline-block border-2 border-ink px-4 py-1.5 font-medium transition hover:border-signal hover:text-signal">
-                  I&apos;m investing
+                  {d.landing.imInvesting}
                 </TrackedLink>
               </>
             )}
@@ -107,16 +113,16 @@ export function StickyCta({ signedIn = false }: { signedIn?: boolean }) {
         <div className="grid grid-cols-2 gap-2">
           {signedIn ? (
             <Link href="/discover" className="col-span-2 inline-flex items-center justify-center gap-2 rounded-xl bg-signal py-3 text-center font-medium text-white">
-              Go to Discover
+              {d.common.goToDiscover}
               <ArrowRight className="size-4" aria-hidden />
             </Link>
           ) : (
             <>
               <TrackedLink cta="sticky_m_founder" href="/signup?role=founder" className="rounded-xl bg-signal py-3 text-center font-medium text-white">
-                I&apos;m raising
+                {d.landing.imRaising}
               </TrackedLink>
               <TrackedLink cta="sticky_m_investor" href="/signup?role=investor" className="rounded-xl border-2 border-ink py-2.5 text-center font-medium">
-                I&apos;m investing
+                {d.landing.imInvesting}
               </TrackedLink>
             </>
           )}

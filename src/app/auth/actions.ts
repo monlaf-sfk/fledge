@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { safeNext } from "@/lib/safe-redirect";
 import { track } from "@/lib/track";
+import { getDictionary } from "@/lib/i18n/server";
 
 export type Role = "founder" | "investor";
 
@@ -21,16 +22,17 @@ function isRole(value: unknown): value is Role {
 }
 
 export async function signUp(_prev: AuthState, formData: FormData): Promise<AuthState> {
+  const { d } = await getDictionary();
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   const password = String(formData.get("password") ?? "");
   const fullName = String(formData.get("fullName") ?? "").trim();
   const role = formData.get("role");
   const fields = { email, fullName, role: isRole(role) ? role : undefined };
 
-  if (!isRole(role)) return { error: "Choose whether you join as a founder or an investor.", fields };
-  if (fullName.length < 2) return { error: "Enter your full name.", fields };
-  if (!EMAIL_RE.test(email)) return { error: "Enter a valid email address.", fields };
-  if (password.length < 8) return { error: "Password must have at least 8 characters.", fields };
+  if (!isRole(role)) return { error: d.auth.errors.chooseRole, fields };
+  if (fullName.length < 2) return { error: d.auth.errors.enterName, fields };
+  if (!EMAIL_RE.test(email)) return { error: d.auth.errors.invalidEmail, fields };
+  if (password.length < 8) return { error: d.auth.errors.passwordShort, fields };
 
   const origin = (await headers()).get("origin") ?? process.env.NEXT_PUBLIC_SITE_URL ?? "";
   const supabase = await createClient();
@@ -47,7 +49,7 @@ export async function signUp(_prev: AuthState, formData: FormData): Promise<Auth
 
   // Email confirmation on: no session yet, user must click the link.
   if (!data.session) {
-    return { message: `Check ${email} — we sent a confirmation link.`, fields };
+    return { message: d.auth.errors.checkEmail.replace("{email}", email), fields };
   }
 
   const anon = String(formData.get("anon_id") ?? "");
@@ -61,19 +63,20 @@ export async function signUp(_prev: AuthState, formData: FormData): Promise<Auth
 }
 
 export async function signIn(_prev: AuthState, formData: FormData): Promise<AuthState> {
+  const { d } = await getDictionary();
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   const password = String(formData.get("password") ?? "");
   const next = safeNext(String(formData.get("next") ?? ""));
 
   if (!EMAIL_RE.test(email) || !password) {
-    return { error: "Enter your email and password.", fields: { email } };
+    return { error: d.auth.errors.enterEmailPassword, fields: { email } };
   }
 
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
 
   // One generic message: do not reveal whether the email is registered.
-  if (error) return { error: "Wrong email or password.", fields: { email } };
+  if (error) return { error: d.auth.errors.wrongCredentials, fields: { email } };
 
   redirect(next);
 }
