@@ -32,6 +32,9 @@ export const en = {
     goToDiscover: "Go to Discover",
     demo: "Demo",
     fit: "{score}% fit",
+    language: "Language",
+    home: "Fledge home",
+    goDiscover: "Go to Discover",
     optional: "Optional",
   },
 
@@ -686,6 +689,9 @@ export const en = {
     activityQuestion: "Active people per day (signed-in users and landing visitors).",
     activityHead: ["Day", "Active", "Sign-ups", "Real matches"],
     updated: "Updated {date}. Source: Supabase tables events, swipes, matches, messages via analytics_overview(). Aggregates only — no personal data is shown.",
+    activityTip: "{date}: {active} active · {signups} sign-ups · {matches} real matches",
+    activityToday: "today",
+    showTable: "Show as table",
     columns: {
       step: "Step",
       people: "People",
@@ -705,6 +711,9 @@ export const en = {
       conv: "Conv.",
       peopleTip: "{label}: {value} people",
       biggestDrop: "biggest drop",
+      actionsCount: "{n} actions",
+      actionCount: "{n} action",
+      tipShare: "{key}: {value} of {total} ({share}%)",
     },
     funnel: {
       signedUp: "Signed up",

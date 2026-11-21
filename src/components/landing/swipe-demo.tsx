@@ -9,7 +9,7 @@ import { useI18n } from "@/lib/i18n/client";
 
 // Playable demo on the landing page: drag a card right (Interested) or left (Pass).
 // Some demo investors "like you back" and fire a match with confetti.
-type DemoCard = { name: string; type: string; thesis: string; fit: number; tags: string[]; match: boolean };
+type DemoCard = { name: string; type: string; thesis: string; fit: number; tags: readonly string[]; match: boolean };
 
 const DEMO_NAMES = ["Steppe Angels", "Silk Road Ventures", "Nomad Climate Fund", "Astana Launch Lab"] as const;
 const DEMO_MATCH = [true, false, false, true] as const;

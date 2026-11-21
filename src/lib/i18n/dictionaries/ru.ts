@@ -31,6 +31,9 @@ export const ru: Dictionary = {
     goToDiscover: "Перейти в ленту",
     demo: "Демо",
     fit: "{score}% совпадение",
+    language: "Язык",
+    home: "На главную Fledge",
+    goDiscover: "Перейти в Discover",
     optional: "Необязательно",
   },
 
@@ -685,6 +688,9 @@ export const ru: Dictionary = {
     activityQuestion: "Активные люди в день (авторизованные пользователи и посетители лендинга).",
     activityHead: ["День", "Активные", "Регистрации", "Реальные мэтчи"],
     updated: "Обновлено {date}. Источник: таблицы Supabase events, swipes, matches, messages через analytics_overview(). Только агрегаты — персональные данные не показываются.",
+    activityTip: "{date}: активных {active} · регистраций {signups} · реальных мэтчей {matches}",
+    activityToday: "сегодня",
+    showTable: "Показать таблицей",
     columns: {
       step: "Шаг",
       people: "Люди",
@@ -704,6 +710,9 @@ export const ru: Dictionary = {
       conv: "Конв.",
       peopleTip: "{label}: {value} чел.",
       biggestDrop: "макс. отток",
+      actionsCount: "{n} действий",
+      actionCount: "{n} действие",
+      tipShare: "{key}: {value} из {total} ({share}%)",
     },
     funnel: {
       signedUp: "Зарегистрировались",

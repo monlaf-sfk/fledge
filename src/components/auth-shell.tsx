@@ -11,7 +11,7 @@ export function AuthShell({
   eyebrow: string;
   title: React.ReactNode;
   aside: React.ReactNode;
-  flow: string[];
+  flow: readonly string[];
   children: React.ReactNode;
 }) {
   return (

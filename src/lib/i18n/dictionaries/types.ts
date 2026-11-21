@@ -4,7 +4,7 @@ import type { en } from "./en";
 export type Localized<T> = T extends string
   ? string
   : T extends readonly (infer U)[]
-    ? Localized<U>[]
+    ? readonly Localized<U>[]
     : T extends object
       ? { [K in keyof T]: Localized<T[K]> }
       : T;

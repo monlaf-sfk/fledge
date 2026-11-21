@@ -17,8 +17,12 @@ import {
   type DayPoint,
 } from "@/components/charts";
 import { requireSession } from "@/lib/session";
+import { getDictionary } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "Insights · Fledge" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { d } = await getDictionary();
+  return { title: d.insights.metadataTitle };
+}
 export const dynamic = "force-dynamic";
 
 type FunnelRow = {
@@ -75,6 +79,7 @@ function Kpi({ label, value, detail, meaning }: { label: React.ReactNode; value:
 
 export default async function InsightsPage() {
   const { supabase, isAdmin } = await requireSession();
+  const { locale, d } = await getDictionary();
   // Team-only page; the DB function also refuses non-admins.
   if (!isAdmin) notFound();
   const [{ data, error }, { data: onb }] = await Promise.all([
@@ -82,17 +87,17 @@ export default async function InsightsPage() {
     supabase.rpc("onboarding_steps"),
   ]);
   const onbRows = (onb ?? []) as { role: string; step: number; users: number }[];
-  const onbSteps = (role: string, labels: string[]) =>
+  const onbSteps = (role: string, labels: readonly string[]) =>
     labels.map((label, i) => ({
       label,
-      hint: `step ${i + 1}`,
+      hint: d.insights.funnel.step.replace("{n}", String(i + 1)),
       value: Number(onbRows.find((r) => r.role === role && r.step === i + 1)?.users ?? 0),
     }));
 
   if (error || !data) {
     return (
       <main className="mx-auto max-w-5xl px-5 py-16">
-        <p className="rounded-xl border border-signal/40 bg-signal/10 px-4 py-3 text-sm">Could not load analytics.</p>
+        <p className="rounded-xl border border-signal/40 bg-signal/10 px-4 py-3 text-sm">{d.insights.loadFailed}</p>
       </main>
     );
   }
@@ -106,25 +111,25 @@ export default async function InsightsPage() {
   const t = o.top_funnel;
 
   const activation = [
-    { label: "Signed up", hint: "created an account", value: all.signed_up },
-    { label: "Completed profile", hint: "startup or thesis card", value: all.profile },
-    { label: "Viewed a card", hint: "opened Discover", value: all.viewed },
-    { label: "Pressed Interested", hint: "at least once", value: all.interested },
-    { label: "Got a real match", hint: "mutual, demo excluded", value: all.matched },
-    { label: "Connected", hint: "both sides wrote in chat", value: all.connected },
+    { label: d.insights.funnel.signedUp, hint: d.insights.funnel.signedUpHint, value: all.signed_up },
+    { label: d.insights.funnel.completedProfile, hint: d.insights.funnel.completedProfileHint, value: all.profile },
+    { label: d.insights.funnel.viewedCard, hint: d.insights.funnel.viewedCardHint, value: all.viewed },
+    { label: d.insights.funnel.pressedInterested, hint: d.insights.funnel.pressedInterestedHint, value: all.interested },
+    { label: d.insights.funnel.gotMatch, hint: d.insights.funnel.gotMatchHint, value: all.matched },
+    { label: d.insights.funnel.connected, hint: d.insights.funnel.connectedHint, value: all.connected },
   ];
   const acquisition = [
-    { label: "Visited landing", hint: "unique browsers", value: t.visitors },
-    { label: "Opened sign-up", hint: "unique browsers", value: t.signup_viewed },
-    { label: "Signed up", hint: "tracked sign-ups", value: t.signups_tracked },
+    { label: d.insights.funnel.visitedLanding, hint: d.insights.funnel.visitedLandingHint, value: t.visitors },
+    { label: d.insights.funnel.openedSignup, hint: d.insights.funnel.openedSignupHint, value: t.signup_viewed },
+    { label: d.insights.funnel.trackedSignups, hint: d.insights.funnel.trackedSignupsHint, value: t.signups_tracked },
   ];
 
   const roleSteps: [string, keyof FunnelRow][] = [
-    ["Completed profile", "profile"],
-    ["Viewed a card", "viewed"],
-    ["Pressed Interested", "interested"],
-    ["Got a real match", "matched"],
-    ["Connected", "connected"],
+    [d.insights.funnel.completedProfile, "profile"],
+    [d.insights.funnel.viewedCard, "viewed"],
+    [d.insights.funnel.pressedInterested, "interested"],
+    [d.insights.funnel.gotMatch, "matched"],
+    [d.insights.funnel.connected, "connected"],
   ];
 
   const bucketLabel = ["0–24", "25–49", "50–74", "75–100"];
@@ -135,8 +140,14 @@ export default async function InsightsPage() {
     return {
       label: `${bucketLabel[i]}%`,
       value: rate,
-      caption: `${n} ${n === 1 ? "card" : "cards"}`,
-      tip: n ? `Fit ${bucketLabel[i]}%: Interested on ${row!.interested} of ${n} cards (${fmtPct(rate)})` : `Fit ${bucketLabel[i]}%: no actions yet`,
+      caption: (n === 1 ? d.insights.columns.card : d.insights.columns.cards).replace("{n}", String(n)),
+      tip: n
+        ? d.insights.columns.fitTip
+            .replace("{bucket}", bucketLabel[i])
+            .replace("{interested}", String(row!.interested))
+            .replace("{total}", String(n))
+            .replace("{rate}", fmtPct(rate))
+        : d.insights.columns.fitNoActions.replace("{bucket}", bucketLabel[i]),
     };
   });
 
@@ -146,85 +157,83 @@ export default async function InsightsPage() {
   return (
     <main className="mx-auto max-w-6xl space-y-8 px-5 pb-24 pt-10">
       <header>
-        <p className="font-mono text-xs uppercase tracking-[0.2em] text-ink-soft">Insights · live product data</p>
+        <p className="font-mono text-xs uppercase tracking-[0.2em] text-ink-soft">{d.insights.eyebrow}</p>
         <h1 className="mt-4 font-display text-[clamp(2.4rem,5vw,3.8rem)] leading-[0.95] tracking-tight">
-          Are we creating real connections?
+          {d.insights.title}
         </h1>
         <p className="mt-4 max-w-3xl text-ink-soft">
-          Our success metric is <b className="text-ink">qualified founder–investor connections</b>: a mutual match
-          where both sides wrote in chat. Everything below explains where users get stuck on the way there. Test
-          accounts are excluded; demo profiles never count as matches. Hover a bar for details.
+          {d.insights.intro}
         </p>
       </header>
 
       {/* KPI row */}
       <div className="grid gap-px overflow-hidden rounded-[28px] border border-line bg-line sm:grid-cols-2 lg:grid-cols-4">
         <Kpi
-          label="North star · connections"
+          label={d.insights.kpiConnections}
           value={String(k.connections)}
-          detail={`real matches in total: ${k.real_matches}`}
-          meaning="Matches where founder and investor both sent a message. This is the number we want to grow."
+          detail={d.insights.kpiConnectionsDetail.replace("{n}", String(k.real_matches))}
+          meaning={d.insights.kpiConnectionsMeaning}
         />
         <Kpi
-          label="Profile completion"
+          label={d.insights.kpiProfile}
           value={fmtPct(pct(all.profile, all.signed_up))}
-          detail={`${all.profile} of ${all.signed_up} sign-ups`}
-          meaning="Share of new users who finish their card. Low = onboarding form is too long or unclear."
+          detail={d.insights.kpiProfileDetail.replace("{done}", String(all.profile)).replace("{total}", String(all.signed_up))}
+          meaning={d.insights.kpiProfileMeaning}
         />
         <Kpi
-          label="Interest rate"
+          label={d.insights.kpiInterest}
           value={fmtPct(pct(k.interested_actions, k.card_actions))}
-          detail={`${k.interested_actions} of ${k.card_actions} card actions`}
-          meaning="How often a card gets Interested. Low = the feed shows irrelevant profiles."
+          detail={d.insights.kpiInterestDetail.replace("{interested}", String(k.interested_actions)).replace("{actions}", String(k.card_actions))}
+          meaning={d.insights.kpiInterestMeaning}
         />
         <Kpi
           label={
             <span className="inline-flex items-center gap-1">
-              Interested <ArrowRight className="size-3" aria-hidden /> match
+              {d.insights.kpiInterestToMatch} <ArrowRight className="size-3" aria-hidden />
             </span>
           }
           value={fmtPct(pct(all.matched, all.interested))}
-          detail={`${all.matched} of ${all.interested} users who pressed Interested`}
-          meaning="Users whose interest was returned. Low = one side is not active enough (liquidity)."
+          detail={d.insights.kpiInterestToMatchDetail.replace("{matched}", String(all.matched)).replace("{interested}", String(all.interested))}
+          meaning={d.insights.kpiInterestToMatchMeaning}
         />
         <Kpi
-          label="Time to first match"
+          label={d.insights.kpiTimeToMatch}
           value={k.median_hours_to_match === null ? "—" : `${k.median_hours_to_match} h`}
-          detail="median, from sign-up"
-          meaning="How long a new user waits for the first mutual match."
+          detail={d.insights.kpiTimeDetail}
+          meaning={d.insights.kpiTimeMeaning}
         />
         <Kpi
-          label="Active users, 7 days"
+          label={d.insights.kpiActive}
           value={String(k.active_7d)}
-          detail={`${k.returning_users} came back on 2+ days`}
-          meaning="Signed-in users with any action this week; returning users show early retention."
+          detail={d.insights.kpiActiveDetail.replace("{returning}", String(k.returning_users))}
+          meaning={d.insights.kpiActiveMeaning}
         />
         <Kpi
           label={
             <span className="inline-flex items-center gap-1">
-              Landing <ArrowRight className="size-3" aria-hidden /> sign-up
+              {d.insights.kpiLandingToSignup} <ArrowRight className="size-3" aria-hidden />
             </span>
           }
           value={fmtPct(pct(t.signups_tracked, t.visitors))}
-          detail={`${t.signups_tracked} of ${t.visitors} visitors`}
-          meaning="Share of landing visitors who create an account. Tracking started 16 Oct 2026."
+          detail={d.insights.kpiLandingDetail.replace("{signups}", String(t.signups_tracked)).replace("{visitors}", String(t.visitors))}
+          meaning={d.insights.kpiLandingMeaning}
         />
         <Kpi
-          label="Match to connection"
+          label={d.insights.kpiMatchToConnection}
           value={fmtPct(pct(k.connections, k.real_matches))}
-          detail={`${k.connections} of ${k.real_matches} real matches`}
-          meaning="Do matches turn into a conversation? Low = matches are not valuable enough."
+          detail={d.insights.kpiMatchDetail.replace("{connections}", String(k.connections)).replace("{matches}", String(k.real_matches))}
+          meaning={d.insights.kpiMatchMeaning}
         />
       </div>
 
       <div className="grid gap-8 lg:grid-cols-[1.25fr_1fr]">
         <Card
-          title="Activation funnel"
-          question="From account to connection: at which step do we lose the most people?"
+          title={d.insights.activationTitle}
+          question={d.insights.activationQuestion}
         >
           <Funnel steps={activation} />
           <DataTable
-            head={["Step", "People", "From previous", "From first"]}
+            head={[d.insights.columns.step, d.insights.columns.people, d.insights.columns.fromPrevious, d.insights.columns.fromFirst]}
             rows={activation.map((s, i) => [
               s.label,
               s.value,
@@ -234,36 +243,36 @@ export default async function InsightsPage() {
           />
         </Card>
 
-        <Card title="Acquisition" question="Does the landing page convince visitors to sign up?">
+        <Card title={d.insights.acquisitionTitle} question={d.insights.acquisitionQuestion}>
           <Funnel steps={acquisition} />
           <p className="mt-5 text-sm text-ink-soft">
-            Counted by anonymous browser id, so one person on two devices counts twice.
+            {d.insights.acquisitionNote}
           </p>
           <DataTable
-            head={["Step", "Browsers", "From previous"]}
+            head={[d.insights.columns.step, d.insights.columns.browsers, d.insights.columns.fromPrevious]}
             rows={acquisition.map((s, i) => [s.label, s.value, i ? fmtPct(pct(s.value, acquisition[i - 1].value)) : "—"])}
           />
         </Card>
       </div>
 
       <div className="grid gap-8 lg:grid-cols-2">
-        <Card title="Onboarding wizard · founders" question="Which of the 4 questions makes founders quit? Users who reached each step.">
-          <Funnel steps={onbSteps("founder", ["Name & pitch", "Industry", "Stage, traction, team", "Raise & geography"])} />
+        <Card title={d.insights.onboardingFoundersTitle} question={d.insights.onboardingFoundersQuestion}>
+          <Funnel steps={onbSteps("founder", d.insights.onboardingFounderSteps)} />
         </Card>
-        <Card title="Onboarding wizard · investors" question="Same for investors.">
-          <Funnel steps={onbSteps("investor", ["Name & type", "Industries", "Stages & geography", "Cheque size"])} />
+        <Card title={d.insights.onboardingInvestorsTitle} question={d.insights.onboardingInvestorsQuestion}>
+          <Funnel steps={onbSteps("investor", d.insights.onboardingInvestorSteps)} />
         </Card>
       </div>
 
       <div className="grid gap-8 lg:grid-cols-2">
         <Card
-          title="Founders vs investors"
-          question="Which side of the marketplace gets stuck? Bars show % of each side's sign-ups that reached the step."
+          title={d.insights.sideTitle}
+          question={d.insights.sideQuestion}
         >
           <Legend
             items={[
-              { label: `Founders (${founder.signed_up} signed up)`, color: SERIES.founder },
-              { label: `Investors (${investor.signed_up} signed up)`, color: SERIES.investor },
+              { label: d.insights.foundersLegend.replace("{n}", String(founder.signed_up)), color: SERIES.founder },
+              { label: d.insights.investorsLegend.replace("{n}", String(investor.signed_up)), color: SERIES.investor },
             ]}
           />
           <div className="mt-5">
@@ -271,39 +280,39 @@ export default async function InsightsPage() {
               rows={roleSteps.map(([label, key]) => ({
                 label,
                 values: [
-                  { key: "Founders", color: SERIES.founder, value: pct(founder[key] as number, founder.signed_up), note: `${founder[key]} of ${founder.signed_up} founders` },
-                  { key: "Investors", color: SERIES.investor, value: pct(investor[key] as number, investor.signed_up), note: `${investor[key]} of ${investor.signed_up} investors` },
+                  { key: d.insights.columns.founders, color: SERIES.founder, value: pct(founder[key] as number, founder.signed_up), note: `${founder[key]} / ${founder.signed_up}` },
+                  { key: d.insights.columns.investors, color: SERIES.investor, value: pct(investor[key] as number, investor.signed_up), note: `${investor[key]} / ${investor.signed_up}` },
                 ],
               }))}
             />
           </div>
           <DataTable
-            head={["Step", "Founders", "Investors"]}
+            head={[d.insights.columns.step, d.insights.columns.founders, d.insights.columns.investors]}
             rows={roleSteps.map(([label, key]) => [label, `${founder[key]} / ${founder.signed_up}`, `${investor[key]} / ${investor.signed_up}`])}
           />
         </Card>
 
         <Card
-          title="Does the fit score work?"
-          question="Hypothesis: cards with a higher fit score get Interested more often. If true, columns rise left to right."
+          title={d.insights.fitTitle}
+          question={d.insights.fitQuestion}
         >
-          <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-soft">Interested rate by fit score</p>
+          <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-soft">{d.insights.fitRateLabel}</p>
           <RateColumns columns={buckets} color={SERIES.interested} />
           <ColumnLabels columns={buckets} />
           <DataTable
-            head={["Fit score", "Cards acted on", "Interested rate"]}
+            head={d.insights.fitHead}
             rows={buckets.map((b) => [b.label, b.caption, fmtPct(b.value)])}
           />
         </Card>
       </div>
 
       <div className="grid gap-8 lg:grid-cols-2">
-        <Card title="What users do with a card" question="Share of Pass, Save and Interested per side. Many Pass = weak relevance.">
+        <Card title={d.insights.mixTitle} question={d.insights.mixQuestion}>
           <Legend
             items={[
-              { label: "Pass", color: SERIES.pass },
-              { label: "Save", color: SERIES.save },
-              { label: "Interested", color: SERIES.interested },
+              { label: d.common.pass, color: SERIES.pass },
+              { label: d.common.save, color: SERIES.save },
+              { label: d.common.interested, color: SERIES.interested },
             ]}
           />
           <div className="mt-5">
@@ -311,18 +320,18 @@ export default async function InsightsPage() {
               rows={(["founder", "investor"] as const).map((role) => {
                 const m = mixRow(role);
                 return {
-                  label: role === "founder" ? "Founders" : "Investors",
+                  label: role === "founder" ? d.insights.columns.founders : d.insights.columns.investors,
                   segments: [
-                    { key: "Pass", color: SERIES.pass, value: m.pass },
-                    { key: "Save", color: SERIES.save, value: m.save },
-                    { key: "Interested", color: SERIES.interested, value: m.interested },
+                    { key: d.common.pass, color: SERIES.pass, value: m.pass },
+                    { key: d.common.save, color: SERIES.save, value: m.save },
+                    { key: d.common.interested, color: SERIES.interested, value: m.interested },
                   ],
                 };
               })}
             />
           </div>
           <DataTable
-            head={["Side", "Pass", "Save", "Interested"]}
+            head={d.insights.mixHead}
             rows={(["founder", "investor"] as const).map((r) => {
               const m = mixRow(r);
               return [r, m.pass, m.save, m.interested];
@@ -330,18 +339,17 @@ export default async function InsightsPage() {
           />
         </Card>
 
-        <Card title="Activity, last 14 days" question="Active people per day (signed-in users and landing visitors).">
+        <Card title={d.insights.activityTitle} question={d.insights.activityQuestion}>
           <DailyColumns days={o.daily ?? []} />
           <DataTable
-            head={["Day", "Active", "Sign-ups", "Real matches"]}
+            head={d.insights.activityHead}
             rows={(o.daily ?? []).map((d) => [d.day, d.active, d.signups, d.matches])}
           />
         </Card>
       </div>
 
       <p className="text-xs text-ink-soft">
-        Updated {new Date(o.generated_at).toLocaleString("en-GB")}. Source: Supabase tables events, swipes, matches,
-        messages via <code>analytics_overview()</code>. Aggregates only — no personal data is shown.
+        {d.insights.updated.replace("{date}", new Date(o.generated_at).toLocaleString(locale))}
       </p>
     </main>
   );

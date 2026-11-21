@@ -36,9 +36,9 @@ export function StickyCta({ signedIn = false }: { signedIn?: boolean }) {
       // Active section = the last one whose top has passed the upper third of the screen.
       const line = window.innerHeight * 0.35;
       let current: string | null = null;
-      for (const s of SECTIONS) {
-        const el = document.getElementById(s.id);
-        if (el && el.getBoundingClientRect().top <= line) current = s.id;
+      for (const id of SECTION_IDS) {
+        const el = document.getElementById(id);
+        if (el && el.getBoundingClientRect().top <= line) current = id;
       }
       setActive(current);
     };

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import {
   ArrowDown,
   ArrowLeft,
@@ -36,11 +36,14 @@ export function Deck({ items, other }: { items: FeedItem[]; other: string }) {
     { action: "save", label: d.common.save, Icon: Star, Key: ArrowDown, cls: "bg-white text-ink hover:bg-paper-deep" },
     { action: "interested", label: d.common.interested, Icon: Heart, Key: ArrowRight, cls: "bg-signal text-white hover:bg-ink" },
   ];
-  const TOAST: Record<SwipeAction, Toast> = {
-    pass: { text: d.discover.toastPass },
-    save: { text: d.discover.toastSave, href: "/saved", cta: d.common.openSaved },
-    interested: { text: d.discover.toastInterested },
-  };
+  const toastText: Record<SwipeAction, Toast> = useMemo(
+    () => ({
+      pass: { text: d.discover.toastPass },
+      save: { text: d.discover.toastSave, href: "/saved", cta: d.common.openSaved },
+      interested: { text: d.discover.toastInterested },
+    }),
+    [d],
+  );
   // Track handled ids, not an index: a server refresh can hand us a shorter list.
   const [handled, setHandled] = useState<Set<string>>(() => new Set());
   const [total] = useState(items.length);
@@ -93,7 +96,7 @@ export function Deck({ items, other }: { items: FeedItem[]; other: string }) {
       startTransition(async () => {
         const res = await swipe(item.card.id, action, item.fit.score);
         if (res.error) setError(res.error);
-        else if (!res.matchId) setToast(TOAST[action]);
+        else if (!res.matchId) setToast(toastText[action]);
         if (res.matchId) {
           setMatch({
             id: res.matchId,
@@ -106,7 +109,7 @@ export function Deck({ items, other }: { items: FeedItem[]; other: string }) {
         setLeaving(null);
       }, 280);
     },
-    [current, leaving, dismissHint],
+    [current, leaving, dismissHint, toastText],
   );
 
   // Mouse / touch drag: right = Interested, left = Pass. Save stays a button.

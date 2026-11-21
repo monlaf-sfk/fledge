@@ -1,5 +1,9 @@
-// Small, dependency-free chart primitives for the Insights page (server-rendered).
+"use client";
+
+// Small, dependency-free chart primitives for the Insights page.
 // Hover tooltips are CSS-only: each mark's hit area is the full row/column.
+
+import { useI18n } from "@/lib/i18n/client";
 
 export const SERIES = {
   founder: "#e8541c",
@@ -41,6 +45,7 @@ export type FunnelStep = { label: string; hint: string; value: number };
 
 // Horizontal funnel: bar length = share of the first step; right column = step conversion.
 export function Funnel({ steps }: { steps: FunnelStep[] }) {
+  const { d } = useI18n();
   const top = Math.max(1, steps[0]?.value ?? 0);
   // Biggest drop between consecutive steps (only where the previous step has people).
   let leak = -1;
@@ -57,12 +62,12 @@ export function Funnel({ steps }: { steps: FunnelStep[] }) {
   return (
     <div>
       <p className="mb-4 text-xs text-ink-soft">
-        Bar length = share of the first step. Right column = conversion from the previous step.
+        {d.insights.columns.barExplain}
       </p>
       <div className="mb-2 grid grid-cols-[minmax(120px,190px)_1fr_64px] gap-4 font-mono text-[10px] uppercase tracking-[0.14em] text-ink-soft">
-        <span>Step</span>
-        <span>People</span>
-        <span className="text-right">Conv.</span>
+        <span>{d.insights.columns.step}</span>
+        <span>{d.insights.columns.people}</span>
+        <span className="text-right">{d.insights.columns.conv}</span>
       </div>
       <ol className="space-y-1.5">
         {steps.map((s, i) => {
@@ -88,14 +93,14 @@ export function Funnel({ steps }: { steps: FunnelStep[] }) {
                   {s.value}
                 </span>
                 <Tip>
-                  <b>{s.label}</b>: {s.value} people
+                  {d.insights.columns.peopleTip.replace("{label}", s.label).replace("{value}", String(s.value))}
                   <br />
-                  {fromPrev === null ? "First step" : `${fmtPct(fromPrev)} of previous step`} · {fmtPct(fromTop)} of first step
+                  {fromPrev === null ? d.insights.columns.firstStep : d.insights.columns.ofPrevious.replace("{rate}", fmtPct(fromPrev))} · {d.insights.columns.ofFirst.replace("{rate}", fmtPct(fromTop))}
                 </Tip>
               </span>
               <span className={`text-right font-mono text-sm ${isLeak ? "font-semibold text-signal" : "text-ink-soft"}`}>
                 {i === 0 ? "" : fmtPct(fromPrev)}
-                {isLeak && <span className="block text-[10px] uppercase tracking-wider">biggest drop</span>}
+                {isLeak && <span className="block text-[10px] uppercase tracking-wider">{d.insights.columns.biggestDrop}</span>}
               </span>
             </li>
           );
@@ -177,6 +182,7 @@ export type StackSeg = { key: string; color: string; value: number };
 
 // 100% stacked bar per row with a 2px surface gap between segments.
 export function StackedShare({ rows }: { rows: { label: string; segments: StackSeg[] }[] }) {
+  const { d } = useI18n();
   return (
     <ol className="space-y-4">
       {rows.map((r) => {
@@ -185,7 +191,9 @@ export function StackedShare({ rows }: { rows: { label: string; segments: StackS
           <li key={r.label}>
             <p className="mb-1.5 flex justify-between text-sm">
               <span className="font-medium">{r.label}</span>
-              <span className="font-mono text-xs text-ink-soft">{total} {total === 1 ? "action" : "actions"}</span>
+              <span className="font-mono text-xs text-ink-soft">
+                {(total === 1 ? d.insights.columns.actionCount : d.insights.columns.actionsCount).replace("{n}", String(total))}
+              </span>
             </p>
             <div className="flex h-9 gap-[2px] overflow-hidden rounded-md bg-paper-deep/60">
               {total > 0 &&
@@ -202,7 +210,11 @@ export function StackedShare({ rows }: { rows: { label: string; segments: StackS
                       >
                         {share >= 12 && <span className="font-mono text-xs text-white">{share}%</span>}
                         <Tip>
-                          <b>{s.key}</b>: {s.value} of {total} ({share}%)
+                          {d.insights.columns.tipShare
+                            .replace("{key}", s.key)
+                            .replace("{value}", String(s.value))
+                            .replace("{total}", String(total))
+                            .replace("{share}", String(share))}
                         </Tip>
                       </span>
                     );
@@ -219,36 +231,40 @@ export type DayPoint = { day: string; active: number; signups: number; matches: 
 
 // Daily active people as columns; signups and matches in the tooltip.
 export function DailyColumns({ days }: { days: DayPoint[] }) {
+  const { locale, d } = useI18n();
   const max = Math.max(1, ...days.map((d) => d.active));
   return (
     <div>
       <div className="flex h-40 items-end gap-1.5 border-b border-ink/20">
-        {days.map((d) => (
-          <div key={d.day} tabIndex={0} className="group relative flex h-full flex-1 items-end outline-none">
+        {days.map((p) => (
+          <div key={p.day} tabIndex={0} className="group relative flex h-full flex-1 items-end outline-none">
             <span
               className="w-full rounded-t-[4px]"
-              style={{ height: `${(d.active / max) * 100}%`, minHeight: d.active ? 3 : 0, background: SERIES.ink }}
+              style={{ height: `${(p.active / max) * 100}%`, minHeight: p.active ? 3 : 0, background: SERIES.ink }}
             />
             <Tip>
-              <b>{new Date(d.day).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</b>
-              <br />
-              {d.active} active · {d.signups} sign-ups · {d.matches} real matches
+              {d.insights.activityTip
+                .replace("{date}", new Date(p.day).toLocaleDateString(locale, { day: "numeric", month: "short" }))
+                .replace("{active}", String(p.active))
+                .replace("{signups}", String(p.signups))
+                .replace("{matches}", String(p.matches))}
             </Tip>
           </div>
         ))}
       </div>
       <div className="mt-2 flex justify-between font-mono text-[10px] text-ink-soft">
-        <span>{days[0] && new Date(days[0].day).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</span>
-        <span>today</span>
+        <span>{days[0] && new Date(days[0].day).toLocaleDateString(locale, { day: "numeric", month: "short" })}</span>
+        <span>{d.insights.activityToday}</span>
       </div>
     </div>
   );
 }
 
-export function DataTable({ head, rows }: { head: string[]; rows: (string | number)[][] }) {
+export function DataTable({ head, rows }: { head: readonly string[]; rows: readonly (string | number)[][] }) {
+  const { d } = useI18n();
   return (
     <details className="mt-5 text-sm">
-      <summary className="cursor-pointer text-ink-soft hover:text-ink">Show as table</summary>
+      <summary className="cursor-pointer text-ink-soft hover:text-ink">{d.insights.showTable}</summary>
       <div className="mt-3 overflow-x-auto">
         <table className="w-full border-collapse text-left">
           <thead>

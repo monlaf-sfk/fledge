@@ -14,7 +14,7 @@ export function LanguageSwitcher({
   inverted?: boolean;
   className?: string;
 }) {
-  const { locale } = useI18n();
+  const { locale, d } = useI18n();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
 
@@ -29,7 +29,7 @@ export function LanguageSwitcher({
   return (
     <div
       role="group"
-      aria-label="Language"
+      aria-label={d.common.language}
       className={`inline-flex items-center rounded-full border p-0.5 text-[11px] font-mono uppercase tracking-wider ${
         inverted ? "border-paper/25 text-paper/70" : "border-ink/20 text-ink-soft"
       } ${pending ? "opacity-60" : ""} ${className}`}
