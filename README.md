@@ -37,6 +37,7 @@ then sign-up logs the user in immediately.
 | `/discover` | Ranked feed with Pass / Save / Interested (keys ← ↓ →). Match pop-up on mutual interest |
 | `/saved` | Saved profiles, can still press Pass or Interested |
 | `/matches`, `/matches/[id]` | Matches list, unlocked details, chat (polls every 5 s) |
+| `/battle` | Startup Battle: today's vote, live results, weekly leaderboard, previous winners |
 | `/insights` | Team-only analytics dashboard (admins). Grant access: `update profiles set is_admin = true where email = '…';` in Supabase SQL Editor |
 
 ## Where things live
@@ -63,6 +64,14 @@ then sign-up logs the user in immediately.
 - **Events** (`events` table): `signup_completed`, `profile_completed`, `card_viewed`,
   `card_action`, `match_created` (from the trigger), `message_sent`. `funnel_summary()` returns
   aggregate counts only.
+- **Startup Battle** (`0009_startup_battle.sql`): all boundaries are UTC. The battle for day D
+  pits the top 2 startups by right swipes received on the previous complete UTC day; if there is
+  not enough data the window widens to 7 days, all time, then the two oldest startups.
+  `cast_battle_vote()` enforces one vote per user per battle and blocks founders from voting for
+  their own startup. A unique daily winner earns 1 weekly point (ties award none); the weekly
+  leaderboard ranks by daily wins, then total votes. `ensure_startup_battle()` is idempotent and
+  runs from the battle page plus the daily `/api/cron/battle` Vercel cron. Weekly winners are
+  snapshotted in `weekly_winners`, so history survives startup deletion and each week resets.
 
 ## PostHog (product analytics)
 
@@ -85,3 +94,7 @@ supabase db push
 ## Deploy
 
 Connected: every push to `main` on `monlaf-sfk/fledge` deploys to Vercel production.
+
+`vercel.json` schedules two crons: `/api/keepalive` (06:00 UTC) and `/api/cron/battle`
+(00:05 UTC, closes yesterday's battle and crowns the finished week). Both honour
+`CRON_SECRET` when it is set, and Vercel sends it as a Bearer token automatically.

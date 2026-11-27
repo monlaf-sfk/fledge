@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { InvestorCardView, StartupCardView } from "@/components/cards";
+import { attachStartupBadges, loadStartupBadges } from "@/lib/badges";
 import { loadMatch } from "@/lib/matches";
 import { requireOnboarded } from "@/lib/session";
 import { getDictionary } from "@/lib/i18n/server";
@@ -39,6 +40,13 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
   if (!match) notFound();
 
   const founder = session.role === "founder";
+  if (!founder) {
+    const badges = await loadStartupBadges(session.supabase, [match.startup.id]);
+    match.startup = {
+      ...attachStartupBadges(match.startup, badges),
+      private: match.startup.private,
+    };
+  }
   const { data: rows } = await session.supabase
     .from("messages")
     .select("id, body, sender_id, created_at")

@@ -183,3 +183,40 @@ html:not(.motion-ready) .story-screen.s-0 { opacity: 1; transform: none; }
 html { scroll-behavior: smooth; }
 [id] { scroll-margin-top: 110px; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+/* ================================================================== startup battle */
+@keyframes vs-pulse {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 90, 31, 0.45); }
+  50% { transform: scale(1.08); box-shadow: 0 0 0 14px rgba(255, 90, 31, 0); }
+}
+.vs-pulse { animation: vs-pulse 2.4s ease-in-out infinite; }
+
+@keyframes vote-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.vote-bar { transform-origin: left; animation: vote-fill 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+
+@keyframes confetti-fall {
+  0% { transform: translate3d(0, -12vh, 0) rotate(0); opacity: 1; }
+  100% { transform: translate3d(var(--dx, 0), 112vh, 0) rotate(var(--rot, 720deg)); opacity: 0; }
+}
+.confetti-piece {
+  position: absolute;
+  top: -12vh;
+  width: 8px;
+  height: 14px;
+  border-radius: 2px;
+  animation: confetti-fall var(--dur, 3.5s) linear var(--delay, 0s) forwards;
+}
+
+@keyframes gold-shine { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+.gold-shine {
+  background: linear-gradient(100deg, #dfa62b 30%, #fff3c4 50%, #dfa62b 70%) 0 0 / 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: gold-shine 4s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vs-pulse, .vote-bar, .gold-shine { animation: none; }
+  .confetti-piece { display: none; }
+}

@@ -54,6 +54,13 @@ export const INVESTOR_TYPE_LABEL: Record<InvestorType, string> = {
   corporate: "Corporate VC",
 };
 
+export type StartupBadges = {
+  dailyWins: number;
+  weeklyWins: number;
+  lastDailyWin?: string | null;
+  lastWeeklyWin?: string | null;
+};
+
 export type StartupCard = {
   id: string;
   owner_id: string | null;
@@ -68,6 +75,8 @@ export type StartupCard = {
   team_size: number;
   looking_for: InvestorType[];
   is_demo: boolean;
+  // Filled by loadStartupBadges(); not a database column.
+  badges?: StartupBadges;
 };
 
 export type InvestorCard = {

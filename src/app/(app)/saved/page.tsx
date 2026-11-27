@@ -7,6 +7,7 @@ import {
   type InvestorCard,
   type StartupCard,
 } from "@/lib/catalog";
+import { attachStartupBadges, loadStartupBadges } from "@/lib/badges";
 import { fitScore } from "@/lib/scoring";
 import { requireOnboarded } from "@/lib/session";
 import { getDictionary } from "@/lib/i18n/server";
@@ -38,6 +39,11 @@ export default async function SavedPage() {
     .map((r) => (founder ? r.investor : r.startup))
     .filter((c): c is InvestorCard & StartupCard => Boolean(c));
 
+  const badges = await loadStartupBadges(
+    supabase,
+    founder ? [] : items.map((card) => card.id),
+  );
+
   return (
     <main className="mx-auto max-w-6xl px-5 pb-24 pt-10">
       <p className="font-mono text-xs uppercase tracking-[0.2em] text-ink-soft">{d.saved.eyebrow.replace("{count}", String(items.length))}</p>
@@ -63,7 +69,7 @@ export default async function SavedPage() {
                 {founder ? (
                   <InvestorCardView i={card as InvestorCard} fit={fit} />
                 ) : (
-                  <StartupCardView s={card as StartupCard} fit={fit} />
+                  <StartupCardView s={attachStartupBadges(card as StartupCard, badges)} fit={fit} />
                 )}
                 <SavedActions targetId={card.id} score={fit.score} />
               </div>

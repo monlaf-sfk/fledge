@@ -2,6 +2,7 @@
 
 import { Check, Lock } from "lucide-react";
 import { usd, type InvestorCard, type StartupCard } from "@/lib/catalog";
+import { BattleBadges } from "@/components/battle-badges";
 import { investorTypeLabel, stageLabel } from "@/lib/i18n/labels";
 import { useI18n } from "@/lib/i18n/client";
 import type { Fit } from "@/lib/scoring";
@@ -63,6 +64,11 @@ export function StartupCardView({ s, fit, locked = true }: { s: StartupCard; fit
           {fit && <FitBadge fit={fit} />}
         </span>
       </div>
+      {s.badges && (
+        <div className="mt-4">
+          <BattleBadges badges={s.badges} />
+        </div>
+      )}
       <h2 className="mt-5 font-display text-4xl leading-none">{s.name}</h2>
       <p className="mt-3 text-ink-soft">{s.pitch}</p>
       {s.problem && <p className="mt-3 text-sm leading-relaxed text-ink-soft/90">{s.problem}</p>}

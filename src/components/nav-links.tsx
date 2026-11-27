@@ -2,46 +2,54 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Trophy, type LucideIcon } from "lucide-react";
 import { useI18n } from "@/lib/i18n/client";
 
-const LINKS = [
+type NavKey = "discover" | "saved" | "matches" | "battle" | "insights";
+type NavItem = { href: string; key: NavKey; Icon?: LucideIcon };
+
+const LINKS: NavItem[] = [
   { href: "/discover", key: "discover" },
   { href: "/saved", key: "saved" },
   { href: "/matches", key: "matches" },
-] as const;
+  { href: "/battle", key: "battle", Icon: Trophy },
+];
 
 export function NavLinks({ mobile = false, isAdmin = false }: { mobile?: boolean; isAdmin?: boolean }) {
   const path = usePathname();
   const { d } = useI18n();
-  const labels: Record<(typeof LINKS)[number]["key"] | "insights", string> = {
+  const labels: Record<NavKey, string> = {
     discover: d.common.discover,
     saved: d.common.saved,
     matches: d.common.matches,
+    battle: d.common.battle,
     insights: d.common.insights,
   };
-  const links = isAdmin
-    ? [...LINKS.map((l) => ({ ...l, label: labels[l.key] })), { href: "/insights", key: "insights" as const, label: labels.insights }]
-    : LINKS.map((l) => ({ ...l, label: labels[l.key] }));
+  const links: NavItem[] = isAdmin
+    ? [...LINKS, { href: "/insights", key: "insights" }]
+    : LINKS;
 
   return (
     <nav
       className={
         mobile
-          ? "mx-auto flex max-w-6xl justify-between px-5 py-2 text-sm"
+          ? "mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-1 px-3 py-2 text-xs sm:text-sm"
           : "hidden items-center gap-1 text-sm md:flex"
       }
     >
       {links.map((l) => {
         const active = path.startsWith(l.href);
+        const Icon = l.Icon;
         return (
           <Link
             key={l.href}
             href={l.href}
-            className={`rounded-full px-4 py-2 font-medium transition ${
+            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-2 font-medium transition sm:px-4 ${
               active ? "bg-ink text-paper" : "text-ink-soft hover:text-ink"
             }`}
           >
-            {l.label}
+            {Icon && <Icon className="size-3.5" strokeWidth={2.2} aria-hidden />}
+            {labels[l.key]}
           </Link>
         );
       })}

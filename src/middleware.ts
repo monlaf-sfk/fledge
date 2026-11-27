@@ -14,6 +14,7 @@ export const config = {
     "/discover/:path*",
     "/saved/:path*",
     "/matches/:path*",
+    "/battle/:path*",
     "/insights/:path*",
     "/login",
     "/signup",

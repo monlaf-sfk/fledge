@@ -7,12 +7,14 @@ import {
   ArrowLeftRight,
   ArrowRight,
   Check,
+  Crown,
   Heart,
   Lock,
   LockOpen,
   Minus,
   Sparkle,
   Star,
+  Trophy,
   X,
 } from "lucide-react";
 import { AccountButton } from "@/components/landing/account-button";
@@ -24,6 +26,9 @@ import { SwipeDemo } from "@/components/landing/swipe-demo";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { Logo } from "@/components/logo";
 import { PageView, TrackedLink } from "@/components/public-track";
+import { StartupMark } from "@/components/startup-mark";
+import { getPublicWeeklyWinner } from "@/lib/battle";
+import { formatUtcDate } from "@/lib/battle-types";
 import { investorTypeLabel, stageLabel } from "@/lib/i18n/labels";
 import { getDictionary } from "@/lib/i18n/server";
 import { createClient } from "@/lib/supabase/server";
@@ -132,7 +137,8 @@ async function isSignedIn() {
 
 export default async function Home() {
   const signedIn = await isSignedIn();
-  const { d } = await getDictionary();
+  const { d, locale } = await getDictionary();
+  const weeklyWinner = await getPublicWeeklyWinner();
   const words = d.landing.problemText.split(" ");
   // ~200 messages, under 3% answered → 6 lit dots (Assignment 3, respondent R4)
   const hitList = [17, 54, 88, 121, 149, 186];
@@ -258,6 +264,47 @@ export default async function Home() {
           ))}
         </div>
       </div>
+
+      {/* ======================================================= STARTUP OF THE WEEK */}
+      {weeklyWinner && (
+        <section className="relative isolate overflow-hidden border-b border-line bg-gradient-to-br from-[#f6c453] via-[#ffe7a0] to-[#dfa62b]">
+          <div aria-hidden className="absolute inset-0 opacity-[0.08]" style={{ backgroundImage: "linear-gradient(var(--ink) 1px, transparent 1px), linear-gradient(90deg, var(--ink) 1px, transparent 1px)", backgroundSize: "48px 48px" }} />
+          <div className="relative mx-auto flex max-w-6xl flex-col gap-6 px-5 py-10 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-4">
+              <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-ink text-[#f6c453] shadow-lg">
+                <Crown className="size-7" strokeWidth={2} aria-hidden />
+              </span>
+              <div className="min-w-0">
+                <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-ink/70">
+                  {d.battle.weeklyWinner} · {formatUtcDate(weeklyWinner.week_start, locale)} – {formatUtcDate(weeklyWinner.week_end, locale)}
+                </p>
+                <div className="mt-1 flex items-center gap-3">
+                  <StartupMark name={weeklyWinner.startup_name} size={36} className="hidden sm:inline-grid" />
+                  <p className="truncate font-display text-[clamp(1.8rem,4vw,2.8rem)] leading-none">
+                    {weeklyWinner.startup_name}
+                  </p>
+                </div>
+                <p className="mt-1.5 line-clamp-1 max-w-xl text-sm text-ink/70">{weeklyWinner.startup_pitch}</p>
+              </div>
+            </div>
+            <div className="flex shrink-0 items-center gap-5">
+              <div className="text-right">
+                <p className="font-display text-3xl leading-none">{weeklyWinner.daily_wins}</p>
+                <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-ink/60">
+                  {d.battle.winsVotes.replace("{wins}", String(weeklyWinner.daily_wins)).replace("{votes}", String(weeklyWinner.total_votes))}
+                </p>
+              </div>
+              <Link
+                href="/battle"
+                className="inline-flex items-center gap-2 rounded-full bg-ink px-5 py-3 text-sm font-medium text-paper transition hover:bg-signal hover:text-white"
+              >
+                <Trophy className="size-4" aria-hidden />
+                {d.battle.seeBattle}
+              </Link>
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* ======================================================= PROOF STRIP */}
       <section className="border-b border-line">
