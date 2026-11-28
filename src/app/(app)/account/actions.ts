@@ -30,7 +30,15 @@ export async function deleteAccount(_prev: DeleteAccountState, formData: FormDat
     return { error: d.account.typeDelete };
   }
 
-  const { supabase } = await requireSession();
+  const { supabase, userId } = await requireSession();
+  // Remove uploaded photos before the account row (and its cascade) disappears.
+  const { data: files } = await supabase.storage.from("profile-images").list(userId);
+  if (files?.length) {
+    await supabase.storage
+      .from("profile-images")
+      .remove(files.map((file) => `${userId}/${file.name}`));
+  }
+
   const { error } = await supabase.rpc("delete_my_account");
   if (error) return { error: d.account.deleteFailed };
 

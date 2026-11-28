@@ -38,6 +38,16 @@ export const kk: Dictionary = {
     optional: "Міндетті емес",
   },
 
+  images: {
+    upload: "Сурет жүктеу",
+    change: "Суретті өзгерту",
+    remove: "Жою",
+    uploading: "Жүктелуде…",
+    hint: "PNG, JPG немесе WebP · 5 МБ дейін",
+    invalid: "5 МБ дейінгі PNG, JPG немесе WebP суретін таңдаңыз.",
+    failed: "Суретті жүктеу мүмкін болмады. Қайталап көріңіз.",
+  },
+
   catalog: {
     stages: {
       idea: "Идея",
@@ -496,6 +506,8 @@ export const kk: Dictionary = {
     saveAndDiscover: "Сақтап, шолуды бастау",
     startupCard: "Стартап карточкасы",
     startupCardNote: "«Шолу» лентасында инвесторларға көрінеді.",
+    startupLogo: "Стартап логотипі",
+    startupLogoHint: "Шаршы сурет жақсы. Стартап карточкасында көрінеді.",
     name: "Стартап атауы",
     pitch: "Бір жолдық питч",
     pitchHint: "10–140 таңба. Мысал: Қазақстандағы шағын бизнес үшін автоматты бухгалтерия.",
@@ -521,6 +533,8 @@ export const kk: Dictionary = {
     metricsPlaceholder: "MRR, өсу, ұстап қалу, CAC…",
     investorCard: "Инвестор карточкасы",
     investorCardNote: "«Шолу» лентасында құрылтайшыларға көрінеді.",
+    investorLogo: "Қор логотипі",
+    investorLogoHint: "Шаршы сурет жақсы. Инвестор карточкасында көрінеді.",
     nameOrFund: "Аты немесе қор",
     investorType: "Инвестор түрі",
     thesis: "Инвестициялық тезис",
@@ -609,6 +623,7 @@ export const kk: Dictionary = {
       teamSize: "Команда мөлшері 1–500 болуы керек.",
       chooseInvestorTypeLooking: "Іздейтін кемінде бір инвестор түрін таңдаңыз.",
       invalidLinks: "LinkedIn мен дек жарамды сілтемелер болуы керек.",
+      invalidLogo: "Логотипті сақтау мүмкін болмады. Қайта жүктеңіз.",
       saveStartupFailed: "Стартапты сақтау мүмкін болмады.",
       investorOnly: "Инвестициялық профильді тек инвестор құра алады.",
       enterNameFund: "Атыңызды немесе қор атауын енгізіңіз.",
@@ -677,6 +692,8 @@ export const kk: Dictionary = {
     statMatches: "Мэтчтер",
     statMatchesNote: "Екі жақ қызығушылық танытты — чат ашық",
     personalInfo: "Жеке ақпарат",
+    profilePhoto: "Профиль суреті",
+    profilePhotoHint: "Жоғарғы оң жақ бұрышта және аккаунтта көрінеді.",
     role: "Рөл",
     startupProfile: "Стартап профилі",
     investorProfile: "Инвестор профилі",

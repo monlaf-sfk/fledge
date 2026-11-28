@@ -53,6 +53,21 @@ function LockedNote({ text }: { text: string }) {
   );
 }
 
+function CardLogo({ url, dark = false }: { url?: string; dark?: boolean }) {
+  if (!url) return null;
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={url}
+      alt=""
+      loading="lazy"
+      className={`size-14 shrink-0 rounded-2xl object-contain p-1 ring-1 ${
+        dark ? "bg-paper/95 ring-paper/20" : "bg-paper ring-ink/10"
+      }`}
+    />
+  );
+}
+
 export function StartupCardView({ s, fit, locked = true }: { s: StartupCard; fit?: Fit; locked?: boolean }) {
   const { d } = useI18n();
   return (
@@ -69,7 +84,10 @@ export function StartupCardView({ s, fit, locked = true }: { s: StartupCard; fit
           <BattleBadges badges={s.badges} />
         </div>
       )}
-      <h2 className="mt-5 font-display text-4xl leading-none">{s.name}</h2>
+      <div className="mt-5 flex items-center gap-4">
+        <CardLogo url={s.logo_url} />
+        <h2 className="font-display text-4xl leading-none">{s.name}</h2>
+      </div>
       <p className="mt-3 text-ink-soft">{s.pitch}</p>
       {s.problem && <p className="mt-3 text-sm leading-relaxed text-ink-soft/90">{s.problem}</p>}
       <dl className="mt-6 grid grid-cols-2 gap-2.5 text-sm sm:grid-cols-3">
@@ -104,7 +122,10 @@ export function InvestorCardView({ i, fit, locked = true }: { i: InvestorCard; f
           {fit && <FitBadge fit={fit} />}
         </span>
       </div>
-      <h2 className="mt-5 font-display text-4xl leading-none">{i.display_name}</h2>
+      <div className="mt-5 flex items-center gap-4">
+        <CardLogo url={i.logo_url} dark />
+        <h2 className="font-display text-4xl leading-none">{i.display_name}</h2>
+      </div>
       <p className="mt-3 text-paper/75">{i.thesis}</p>
       <dl className="mt-6 grid grid-cols-2 gap-2.5 text-sm">
         {[

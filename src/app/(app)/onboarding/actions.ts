@@ -49,6 +49,40 @@ function cleanUrl(v: string) {
   }
 }
 
+// Logos are uploaded to the user's own folder first, then saved with the card.
+function cleanImageUrl(v: string, userId: string) {
+  if (!v) return "";
+  try {
+    const u = new URL(v);
+    if (u.protocol !== "https:" && u.protocol !== "http:") return null;
+    if (!u.pathname.includes(`/storage/v1/object/public/profile-images/${userId}/`)) return null;
+    return u.toString();
+  } catch {
+    return null;
+  }
+}
+
+const IMAGE_BUCKET = "profile-images";
+const imageMarker = (userId: string) => `/storage/v1/object/public/${IMAGE_BUCKET}/${userId}/`;
+
+// After a card save, drop logo files the card no longer points at. Uploads made in the
+// browser stay on disk until save, so abandoning the form never breaks the current logo.
+async function cleanupLogoFiles(
+  supabase: Awaited<ReturnType<typeof requireSession>>["supabase"],
+  userId: string,
+  keepUrl: string,
+) {
+  const marker = imageMarker(userId);
+  const keep = keepUrl.includes(marker)
+    ? decodeURIComponent((keepUrl.split(marker)[1] ?? "").split("?")[0] ?? "")
+    : "";
+  const { data: files } = await supabase.storage.from(IMAGE_BUCKET).list(userId);
+  const stale = (files ?? [])
+    .filter((file) => file.name.startsWith("logo-") && file.name !== keep)
+    .map((file) => `${userId}/${file.name}`);
+  if (stale.length) await supabase.storage.from(IMAGE_BUCKET).remove(stale);
+}
+
 export async function saveFounder(_prev: OnboardingState, f: FormData): Promise<OnboardingState> {
   const { supabase, userId, role, ownCardId, fullName, email } = await requireSession();
   const { d } = await getDictionary();
@@ -67,8 +101,13 @@ export async function saveFounder(_prev: OnboardingState, f: FormData): Promise<
     team_size: int(f, "team_size"),
     // Not chosen in the quick wizard = open to every investor type.
     looking_for: manyOf(INVESTOR_TYPES, f, "looking_for").length ? manyOf(INVESTOR_TYPES, f, "looking_for") : [...INVESTOR_TYPES],
+    logo_url: "",
     updated_at: new Date().toISOString(),
   };
+
+  const logo = cleanImageUrl(str(f, "logo_url"), userId);
+  if (logo === null) return { error: d.onboarding.errors.invalidLogo };
+  card.logo_url = logo;
 
   if (card.name.length < 2) return { error: d.onboarding.errors.enterStartupName };
   if (card.pitch.length < 10 || card.pitch.length > 140) return { error: d.onboarding.errors.pitchLength };
@@ -115,6 +154,8 @@ export async function saveFounder(_prev: OnboardingState, f: FormData): Promise<
   });
   if (privErr) return { error: privErr.message };
 
+  await cleanupLogoFiles(supabase, userId, card.logo_url);
+
   if (!ownCardId) {
     await track(supabase, userId, "profile_completed", {
       role,
@@ -141,8 +182,13 @@ export async function saveInvestor(_prev: OnboardingState, f: FormData): Promise
     ticket_min_usd: int(f, "ticket_min_usd"),
     ticket_max_usd: int(f, "ticket_max_usd"),
     portfolio: str(f, "portfolio"),
+    logo_url: "",
     updated_at: new Date().toISOString(),
   };
+
+  const logo = cleanImageUrl(str(f, "logo_url"), userId);
+  if (logo === null) return { error: d.onboarding.errors.invalidLogo };
+  card.logo_url = logo;
 
   if (card.display_name.length < 2) return { error: d.onboarding.errors.enterNameFund };
   if (!oneOf(INVESTOR_TYPES, card.investor_type)) return { error: d.onboarding.errors.chooseInvestorType };
@@ -172,6 +218,8 @@ export async function saveInvestor(_prev: OnboardingState, f: FormData): Promise
     website_url: website,
   });
   if (privErr) return { error: privErr.message };
+
+  await cleanupLogoFiles(supabase, userId, card.logo_url);
 
   if (!ownCardId) {
     const custom = card.industries.filter((i) => !(INDUSTRIES as readonly string[]).includes(i));

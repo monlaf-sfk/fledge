@@ -58,7 +58,7 @@ export function NavLinks({ mobile = false, isAdmin = false }: { mobile?: boolean
 }
 
 // Profile icon in the top-right corner: opens the Personal Account page (A9-01).
-export function AccountLink({ fullName, role }: { fullName: string; role: string }) {
+export function AccountLink({ fullName, role, avatarUrl }: { fullName: string; role: string; avatarUrl?: string }) {
   const path = usePathname();
   const { d } = useI18n();
   const active = path.startsWith("/account");
@@ -79,11 +79,16 @@ export function AccountLink({ fullName, role }: { fullName: string; role: string
       }`}
     >
       <span
-        className={`grid size-9 place-items-center rounded-full font-mono text-sm font-medium ${
+        className={`grid size-9 place-items-center overflow-hidden rounded-full font-mono text-sm font-medium ${
           role === "investor" ? "bg-moss text-paper" : "bg-signal text-white"
         }`}
       >
-        {initials || "?"}
+        {avatarUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={avatarUrl} alt="" className="size-full object-cover" />
+        ) : (
+          initials || "?"
+        )}
       </span>
       <span className="text-sm font-medium">{d.common.account}</span>
     </Link>

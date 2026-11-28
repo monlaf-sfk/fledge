@@ -8,6 +8,7 @@ export type Session = {
   userId: string;
   email: string;
   fullName: string;
+  avatarUrl: string;
   role: Role;
   isAdmin: boolean;
   isTest: boolean;
@@ -25,7 +26,7 @@ export const requireSession = cache(async (): Promise<Session> => {
 
   // One round trip: profile and both possible own cards in parallel.
   const [{ data: profile }, { data: startup }, { data: investor }] = await Promise.all([
-    supabase.from("profiles").select("full_name, role, is_admin, is_test").eq("id", user.id).single(),
+    supabase.from("profiles").select("full_name, avatar_url, role, is_admin, is_test").eq("id", user.id).single(),
     supabase.from("startups").select("id").eq("owner_id", user.id).maybeSingle(),
     supabase.from("investor_profiles").select("id").eq("owner_id", user.id).maybeSingle(),
   ]);
@@ -39,6 +40,7 @@ export const requireSession = cache(async (): Promise<Session> => {
     userId: user.id,
     email: user.email ?? "",
     fullName: profile.full_name,
+    avatarUrl: profile.avatar_url ?? "",
     role,
     isAdmin: Boolean(profile.is_admin),
     isTest: Boolean(profile.is_test),

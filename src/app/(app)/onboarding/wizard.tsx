@@ -4,6 +4,7 @@ import { startTransition, useActionState, useEffect, useMemo, useRef, useState }
 import { ArrowLeft, ArrowRight, Minus, Plus } from "lucide-react";
 import { InvestorCardView, StartupCardView } from "@/components/cards";
 import { FormAlert } from "@/components/auth-shell";
+import { ImageUploadField } from "@/components/image-upload";
 import {
   GEOGRAPHIES,
   INDUSTRIES,
@@ -45,6 +46,7 @@ type Founder = {
   geography: string; // a listed geography or OTHER_INDUSTRY
   geographyOther: string;
   looking_for: InvestorType[];
+  logoUrl: string;
 };
 type Investor = {
   display_name: string;
@@ -59,14 +61,15 @@ type Investor = {
   ticketMin: number;
   ticketMax: number;
   thesis: string;
+  logoUrl: string;
 };
 
 const EMPTY_FOUNDER: Founder = {
   name: "", pitch: "", industry: "", industryOther: "", stage: "", traction_range: "", team_size: 0,
-  funding_target_usd: 0, geography: "", geographyOther: "", looking_for: [],
+  funding_target_usd: 0, geography: "", geographyOther: "", looking_for: [], logoUrl: "",
 };
 const EMPTY_INVESTOR: Investor = {
-  display_name: "", investor_type: "", industries: [], otherOn: false, industriesOther: "", stages: [], geographies: [], geoOtherOn: false, geographiesOther: "", ticketMin: 0, ticketMax: 0, thesis: "",
+  display_name: "", investor_type: "", industries: [], otherOn: false, industriesOther: "", stages: [], geographies: [], geoOtherOn: false, geographiesOther: "", ticketMin: 0, ticketMax: 0, thesis: "", logoUrl: "",
 };
 
 function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
@@ -241,6 +244,7 @@ export function OnboardingWizard({ role, firstName }: { role: "founder" | "inves
       data.set("geography", f.geography);
       if (f.geography === OTHER_INDUSTRY) data.set("geography_other", f.geographyOther.trim());
       f.looking_for.forEach((t) => data.append("looking_for", t));
+      data.set("logo_url", f.logoUrl);
     } else {
       data.set("display_name", inv.display_name.trim());
       data.set("investor_type", inv.investor_type);
@@ -252,6 +256,7 @@ export function OnboardingWizard({ role, firstName }: { role: "founder" | "inves
       data.set("ticket_min_usd", String(inv.ticketMin));
       data.set("ticket_max_usd", String(inv.ticketMax));
       data.set("thesis", inv.thesis.trim().length >= 10 ? inv.thesis.trim() : autoThesis);
+      data.set("logo_url", inv.logoUrl);
     }
     startTransition(() => dispatch(data));
   };
@@ -275,6 +280,7 @@ export function OnboardingWizard({ role, firstName }: { role: "founder" | "inves
         funding_target_usd: f.funding_target_usd || 0,
         team_size: f.team_size,
         looking_for: f.looking_for,
+        logo_url: f.logoUrl,
       }}
     />
   ) : (
@@ -289,6 +295,7 @@ export function OnboardingWizard({ role, firstName }: { role: "founder" | "inves
         geographies: allInvestorGeos.length ? allInvestorGeos : ["—"],
         ticket_min_usd: inv.ticketMin,
         ticket_max_usd: Math.max(inv.ticketMin, inv.ticketMax),
+        logo_url: inv.logoUrl,
       }}
     />
   );
@@ -325,6 +332,13 @@ export function OnboardingWizard({ role, firstName }: { role: "founder" | "inves
         <div key={step} className="rise mt-8 space-y-7">
           {founder && step === 0 && (
             <>
+              <ImageUploadField
+                kind="logo"
+                initialUrl={f.logoUrl}
+                onChange={(url) => setF((p) => ({ ...p, logoUrl: url }))}
+                label={d.onboarding.startupLogo}
+                hint={d.onboarding.startupLogoHint}
+              />
               <input autoFocus className={inputCls} placeholder={d.onboarding.wizard.namePlaceholder} value={f.name} maxLength={80} onChange={(e) => setF((p) => ({ ...p, name: e.target.value }))} />
               <div>
                 <input
@@ -405,6 +419,13 @@ export function OnboardingWizard({ role, firstName }: { role: "founder" | "inves
 
           {!founder && step === 0 && (
             <>
+              <ImageUploadField
+                kind="logo"
+                initialUrl={inv.logoUrl}
+                onChange={(url) => setInv((p) => ({ ...p, logoUrl: url }))}
+                label={d.onboarding.investorLogo}
+                hint={d.onboarding.investorLogoHint}
+              />
               <input autoFocus className={inputCls} placeholder={d.onboarding.wizard.nameFundPlaceholder} value={inv.display_name} maxLength={80} onChange={(e) => setInv((p) => ({ ...p, display_name: e.target.value }))} />
               <Group label={d.onboarding.wizard.youAre}>
                 {INVESTOR_TYPES.map((x) => <Chip key={x} on={inv.investor_type === x} onClick={() => setInv((p) => ({ ...p, investor_type: x }))}>{investorTypeLabel(d, x)}</Chip>)}

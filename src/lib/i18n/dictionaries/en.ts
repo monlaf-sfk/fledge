@@ -39,6 +39,16 @@ export const en = {
     optional: "Optional",
   },
 
+  images: {
+    upload: "Upload image",
+    change: "Change image",
+    remove: "Remove",
+    uploading: "Uploading…",
+    hint: "PNG, JPG or WebP · up to 5 MB",
+    invalid: "Choose a PNG, JPG or WebP image up to 5 MB.",
+    failed: "Could not upload the image. Try again.",
+  },
+
   catalog: {
     stages: {
       idea: "Idea",
@@ -496,6 +506,8 @@ export const en = {
     saveAndDiscover: "Save and start discovering",
     startupCard: "Startup card",
     startupCardNote: "Visible to investors in the Discover feed.",
+    startupLogo: "Startup logo",
+    startupLogoHint: "Square works best. Shown on your startup card.",
     name: "Startup name",
     pitch: "One-line pitch",
     pitchHint: "10–140 characters. Example: Automated bookkeeping for SMBs in Kazakhstan.",
@@ -521,6 +533,8 @@ export const en = {
     metricsPlaceholder: "MRR, growth, retention, CAC…",
     investorCard: "Investor card",
     investorCardNote: "Visible to founders in the Discover feed.",
+    investorLogo: "Fund logo",
+    investorLogoHint: "Square works best. Shown on your investor card.",
     nameOrFund: "Name or fund",
     investorType: "Investor type",
     thesis: "Investment thesis",
@@ -609,6 +623,7 @@ export const en = {
       teamSize: "Team size must be 1–500.",
       chooseInvestorTypeLooking: "Choose at least one investor type you are looking for.",
       invalidLinks: "LinkedIn and deck must be valid links.",
+      invalidLogo: "Could not save the logo. Upload it again.",
       saveStartupFailed: "Could not save the startup.",
       investorOnly: "Only investors can create an investment profile.",
       enterNameFund: "Enter your name or fund name.",
@@ -677,6 +692,8 @@ export const en = {
     statMatches: "Matches",
     statMatchesNote: "Both sides interested — chat is open",
     personalInfo: "Personal information",
+    profilePhoto: "Profile photo",
+    profilePhotoHint: "Shown in the top-right corner and on your account.",
     role: "Role",
     startupProfile: "Startup profile",
     investorProfile: "Investor profile",

@@ -7,7 +7,7 @@ import { requireSession } from "@/lib/session";
 import { getDictionary } from "@/lib/i18n/server";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  const { role, fullName, ownCardId, isAdmin, isTest, userId } = await requireSession();
+  const { role, fullName, avatarUrl, ownCardId, isAdmin, isTest, userId } = await requireSession();
   const { d } = await getDictionary();
 
   return (
@@ -20,7 +20,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <div className="flex items-center gap-3">
             <LanguageSwitcher />
             {ownCardId || isAdmin ? (
-              <AccountLink fullName={fullName} role={role} />
+              <AccountLink fullName={fullName} role={role} avatarUrl={avatarUrl} />
             ) : (
               // Mid-onboarding there is no account page yet; keep a way out.
               <form action={signOut}>

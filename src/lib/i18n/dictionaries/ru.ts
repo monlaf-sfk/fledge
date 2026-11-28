@@ -38,6 +38,16 @@ export const ru: Dictionary = {
     optional: "Необязательно",
   },
 
+  images: {
+    upload: "Загрузить изображение",
+    change: "Изменить изображение",
+    remove: "Удалить",
+    uploading: "Загружаем…",
+    hint: "PNG, JPG или WebP · до 5 МБ",
+    invalid: "Выберите изображение PNG, JPG или WebP до 5 МБ.",
+    failed: "Не удалось загрузить изображение. Попробуйте ещё раз.",
+  },
+
   catalog: {
     stages: {
       idea: "Идея",
@@ -496,6 +506,8 @@ export const ru: Dictionary = {
     saveAndDiscover: "Сохранить и начать смотреть",
     startupCard: "Карточка стартапа",
     startupCardNote: "Видна инвесторам в ленте «Обзор».",
+    startupLogo: "Логотип стартапа",
+    startupLogoHint: "Лучше квадратный. Показывается на карточке стартапа.",
     name: "Название стартапа",
     pitch: "Питч в одну строку",
     pitchHint: "10–140 символов. Пример: автоматическая бухгалтерия для малого бизнеса в Казахстане.",
@@ -521,6 +533,8 @@ export const ru: Dictionary = {
     metricsPlaceholder: "MRR, рост, удержание, CAC…",
     investorCard: "Карточка инвестора",
     investorCardNote: "Видна основателям в ленте «Обзор».",
+    investorLogo: "Логотип фонда",
+    investorLogoHint: "Лучше квадратный. Показывается на карточке инвестора.",
     nameOrFund: "Имя или фонд",
     investorType: "Тип инвестора",
     thesis: "Инвестиционный тезис",
@@ -609,6 +623,7 @@ export const ru: Dictionary = {
       teamSize: "Размер команды должен быть 1–500.",
       chooseInvestorTypeLooking: "Выберите хотя бы один тип инвестора, которого ищете.",
       invalidLinks: "LinkedIn и дек должны быть корректными ссылками.",
+      invalidLogo: "Не удалось сохранить логотип. Загрузите его снова.",
       saveStartupFailed: "Не удалось сохранить стартап.",
       investorOnly: "Инвестиционный профиль может создать только инвестор.",
       enterNameFund: "Введите имя или название фонда.",
@@ -677,6 +692,8 @@ export const ru: Dictionary = {
     statMatches: "Мэтчи",
     statMatchesNote: "Взаимный интерес — чат открыт",
     personalInfo: "Личная информация",
+    profilePhoto: "Фото профиля",
+    profilePhotoHint: "Показывается в правом верхнем углу и в аккаунте.",
     role: "Роль",
     startupProfile: "Профиль стартапа",
     investorProfile: "Профиль инвестора",

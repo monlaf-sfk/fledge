@@ -3,6 +3,7 @@ import { ArrowRight } from "lucide-react";
 import { ActionForm } from "@/components/action-form";
 import { MoneyField, SelectWithOther } from "@/components/form-client";
 import { ChipGroup, Section, Select, TextArea, TextField, opts } from "@/components/form-controls";
+import { ImageUploadField } from "@/components/image-upload";
 import {
   GEOGRAPHIES,
   INDUSTRIES,
@@ -106,6 +107,13 @@ async function FounderForm({ supabase, ownCardId, email }: FormProps) {
       pendingLabel={d.common.saving}
     >
       <Section title={d.onboarding.startupCard} note={d.onboarding.startupCardNote}>
+        <ImageUploadField
+          kind="logo"
+          name="logo_url"
+          initialUrl={s.logo_url}
+          label={d.onboarding.startupLogo}
+          hint={d.onboarding.startupLogoHint}
+        />
         <TextField label={d.onboarding.name} name="name" defaultValue={s.name} required maxLength={80} />
         <TextField
           label={d.onboarding.pitch}
@@ -190,6 +198,13 @@ async function InvestorForm({ supabase, ownCardId, email }: FormProps) {
       pendingLabel={d.common.saving}
     >
       <Section title={d.onboarding.investorCard} note={d.onboarding.investorCardNote}>
+        <ImageUploadField
+          kind="logo"
+          name="logo_url"
+          initialUrl={i.logo_url}
+          label={d.onboarding.investorLogo}
+          hint={d.onboarding.investorLogoHint}
+        />
         <div className="grid gap-5 sm:grid-cols-2">
           <TextField label={d.onboarding.nameOrFund} name="display_name" defaultValue={i.display_name} required maxLength={80} />
           <Select

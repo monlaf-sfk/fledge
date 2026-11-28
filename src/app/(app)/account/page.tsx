@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { signOut } from "@/app/auth/actions";
+import { ImageUploadField } from "@/components/image-upload";
 import { requireSession } from "@/lib/session";
 import { getDictionary } from "@/lib/i18n/server";
 import { DeleteAccountForm } from "./delete-account-form";
@@ -16,7 +17,7 @@ export async function generateMetadata(): Promise<Metadata> {
 // Personal Account (A9-01..03): personal info, edit profile, activity statistics.
 export default async function AccountPage({ searchParams }: { searchParams: Promise<{ saved?: string }> }) {
   const { saved } = await searchParams;
-  const { supabase, userId, email, fullName, role, ownCardId, isAdmin } = await requireSession();
+  const { supabase, userId, email, fullName, avatarUrl, role, ownCardId, isAdmin } = await requireSession();
   const { d } = await getDictionary();
   if (!ownCardId && !isAdmin) redirect("/onboarding");
   const founder = role === "founder";
@@ -68,6 +69,13 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
         <section className="rounded-3xl border border-line bg-paper p-6 sm:p-8">
           <h2 className="font-display text-2xl">{d.account.personalInfo}</h2>
           <div className="mt-6 space-y-5">
+            <ImageUploadField
+              kind="avatar"
+              shape="circle"
+              label={d.account.profilePhoto}
+              hint={d.account.profilePhotoHint}
+              initialUrl={avatarUrl}
+            />
             <NameForm fullName={fullName} />
             <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-3 text-sm">
               <dt className="font-mono text-[11px] uppercase tracking-[0.16em] text-ink-soft">{d.common.email}</dt>

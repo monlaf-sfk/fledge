@@ -58,6 +58,9 @@ then sign-up logs the user in immediately.
   whoever is second. Clients cannot insert matches.
 - **Progressive disclosure**: `startups` / `investor_profiles` are readable by any signed-in user;
   `startup_private` / `investor_private` only by the owner or a matched party (RLS).
+- **Profile images** (`0010_profile_images.sql`): `profiles.avatar_url` plus `startups.logo_url` /
+  `investor_profiles.logo_url`. Uploads go to the public `profile-images` bucket under the user's
+  own folder; the browser resizes them before upload.
 - **Demo profiles** (`0003_demo_profiles.sql`): 12 startups + 10 investors, `is_demo = true`,
   labelled DEMO on cards. Some auto-reciprocate Interested so the demo shows a match. Demo matches
   are excluded from the Insights funnel.

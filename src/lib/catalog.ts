@@ -74,6 +74,7 @@ export type StartupCard = {
   funding_target_usd: number;
   team_size: number;
   looking_for: InvestorType[];
+  logo_url: string;
   is_demo: boolean;
   // Filled by loadStartupBadges(); not a database column.
   badges?: StartupBadges;
@@ -91,13 +92,14 @@ export type InvestorCard = {
   ticket_min_usd: number;
   ticket_max_usd: number;
   portfolio: string;
+  logo_url: string;
   is_demo: boolean;
 };
 
 export const STARTUP_COLUMNS =
-  "id, owner_id, name, pitch, problem, industry, stage, geography, traction_range, funding_target_usd, team_size, looking_for, is_demo";
+  "id, owner_id, name, pitch, problem, industry, stage, geography, traction_range, funding_target_usd, team_size, looking_for, logo_url, is_demo";
 export const INVESTOR_COLUMNS =
-  "id, owner_id, display_name, investor_type, thesis, industries, stages, geographies, ticket_min_usd, ticket_max_usd, portfolio, is_demo";
+  "id, owner_id, display_name, investor_type, thesis, industries, stages, geographies, ticket_min_usd, ticket_max_usd, portfolio, logo_url, is_demo";
 
 export function usd(n: number) {
   if (n >= 1_000_000) return `$${+(n / 1_000_000).toFixed(1)}M`;
