@@ -1,0 +1,106 @@
+import type { Bot } from "./bot";
+import type { Tracker } from "./events";
+
+export type TargetKind = "startup" | "investor";
+export type SwipeAction = "pass" | "save" | "interested";
+export type Target = { kind: TargetKind; id: string };
+
+export async function recordView(
+  tracker: Tracker,
+  target: Target,
+  score: number,
+  position: number,
+): Promise<void> {
+  await tracker.track("card_viewed", {
+    target_kind: target.kind,
+    target_id: target.id,
+    score: Math.max(0, Math.min(100, Math.round(score))),
+    position: Math.max(0, Math.round(position)),
+  });
+}
+
+export async function swipeCard(
+  bot: Bot,
+  tracker: Tracker,
+  target: Target,
+  action: SwipeAction,
+  score: number,
+): Promise<void> {
+  const column = target.kind === "startup" ? "startup_id" : "investor_id";
+  const { error } = await bot.client.from("swipes").upsert(
+    {
+      actor_id: bot.userId,
+      [column]: target.id,
+      action,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: `actor_id,${column}` },
+  );
+  if (error) throw new Error(`swipe failed for ${bot.email}: ${error.message}`);
+
+  await tracker.track("card_action", {
+    action,
+    target_kind: target.kind,
+    target_id: target.id,
+    score: Math.max(0, Math.min(100, Math.round(score))),
+  });
+}
+
+// The trigger creates the match on the second Interested swipe, so both sessions
+// can read it back and continue with messages.
+export async function findMatch(
+  bot: Bot,
+  startupId: string,
+  investorId: string,
+): Promise<string | null> {
+  const { data } = await bot.client
+    .from("matches")
+    .select("id")
+    .eq("startup_id", startupId)
+    .eq("investor_id", investorId)
+    .maybeSingle();
+  return data?.id ?? null;
+}
+
+export async function sendMessage(
+  bot: Bot,
+  tracker: Tracker,
+  matchId: string,
+  body: string,
+): Promise<void> {
+  const text = body.slice(0, 2000);
+  const { error } = await bot.client
+    .from("messages")
+    .insert({ match_id: matchId, sender_id: bot.userId, body: text });
+  if (error)
+    throw new Error(`message insert failed for ${bot.email}: ${error.message}`);
+  await tracker.track("message_sent", {
+    match_id: matchId,
+    length: text.length,
+  });
+}
+
+export async function ensureBattle(bot: Bot): Promise<string | null> {
+  const { data, error } = await bot.client.rpc("ensure_startup_battle");
+  if (error) {
+    console.error(`ensure_startup_battle failed: ${error.message}`);
+    return null;
+  }
+  return typeof data === "string" ? data : null;
+}
+
+export async function castVote(
+  bot: Bot,
+  battleId: string,
+  startupId: string,
+): Promise<boolean> {
+  const { data, error } = await bot.client.rpc("cast_battle_vote", {
+    p_battle_id: battleId,
+    p_startup_id: startupId,
+  });
+  if (error) {
+    console.error(`cast_battle_vote failed: ${error.message}`);
+    return false;
+  }
+  return Boolean(data && (data as { ok?: boolean }).ok);
+}

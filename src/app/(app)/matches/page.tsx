@@ -5,7 +5,7 @@ import { DemoBadge } from "@/components/cards";
 import { loadMatches } from "@/lib/matches";
 import { requireOnboarded } from "@/lib/session";
 import { getDictionary } from "@/lib/i18n/server";
-import { investorTypeLabel, stageLabel } from "@/lib/i18n/labels";
+import { industryLabel, investorTypeLabel, stageLabel } from "@/lib/i18n/labels";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { d } = await getDictionary();
@@ -37,8 +37,8 @@ export default async function MatchesPage() {
           {matches.map((m) => {
             const title = founder ? m.investor.display_name : m.startup.name;
             const sub = founder
-              ? `${investorTypeLabel(d, m.investor.investor_type)} · ${m.investor.industries.slice(0, 3).join(", ")}`
-              : `${stageLabel(d, m.startup.stage)} · ${m.startup.industry} · ${m.startup.private?.founder_name ?? ""}`;
+              ? `${investorTypeLabel(d, m.investor.investor_type)} · ${m.investor.industries.slice(0, 3).map((x) => industryLabel(d, x)).join(", ")}`
+              : `${stageLabel(d, m.startup.stage)} · ${industryLabel(d, m.startup.industry)} · ${m.startup.private?.founder_name ?? ""}`;
             const demo = founder ? m.investor.is_demo : m.startup.is_demo;
             return (
               <li key={m.id}>

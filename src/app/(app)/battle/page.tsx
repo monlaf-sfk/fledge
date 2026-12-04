@@ -7,7 +7,7 @@ import { addDays, formatUtcDate, type DailyBattle, type WeeklyWinner } from "@/l
 import { loadBattlePage } from "@/lib/battle";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { getDictionary } from "@/lib/i18n/server";
-import { stageLabel } from "@/lib/i18n/labels";
+import { industryLabel, stageLabel } from "@/lib/i18n/labels";
 import { requireOnboarded } from "@/lib/session";
 import { BattleClient } from "./battle-client";
 import { Confetti } from "./confetti";
@@ -177,7 +177,7 @@ function Leaderboard({
                 <div className="min-w-0">
                   <p className="truncate font-medium">{standing.startup.name}</p>
                   <p className="truncate text-xs text-ink-soft">
-                    {standing.startup.industry} · {stageLabel(d, standing.startup.stage)}
+                    {industryLabel(d, standing.startup.industry)} · {stageLabel(d, standing.startup.stage)}
                   </p>
                   {standing.startup.badges && (
                     <div className="mt-1">
@@ -242,7 +242,7 @@ function PreviousWinners({
               {d.battle.weekRange
                 .replace("{start}", formatUtcDate(winner.week_start, locale))
                 .replace("{end}", formatUtcDate(winner.week_end, locale))}{" "}
-              · {winner.startup_industry}
+              · {industryLabel(d, winner.startup_industry)}
               {winner.startup_stage ? ` · ${stageLabel(d, winner.startup_stage)}` : ""}
             </p>
           </div>

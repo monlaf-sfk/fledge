@@ -7,7 +7,7 @@ import { BattleBadges } from "@/components/battle-badges";
 import { StartupMark } from "@/components/startup-mark";
 import { formatUtcDate, type DailyBattle } from "@/lib/battle-types";
 import { useI18n } from "@/lib/i18n/client";
-import { stageLabel } from "@/lib/i18n/labels";
+import { industryLabel, stageLabel } from "@/lib/i18n/labels";
 import { castBattleVote } from "./actions";
 
 export function BattleClient({
@@ -101,7 +101,7 @@ export function BattleClient({
         </div>
 
         <div className="mt-4 flex flex-wrap items-center gap-2 text-xs">
-          <span className="rounded-full bg-paper px-3 py-1 font-medium">{startup.industry}</span>
+          <span className="rounded-full bg-paper px-3 py-1 font-medium">{industryLabel(d, startup.industry)}</span>
           <span className="rounded-full bg-paper px-3 py-1 font-medium">{stageLabel(d, startup.stage)}</span>
           <span className="inline-flex items-center gap-1 rounded-full bg-signal/10 px-3 py-1 font-medium text-signal">
             <Heart className="size-3" strokeWidth={2.5} aria-hidden />

@@ -88,6 +88,10 @@ export const kk: Dictionary = {
       "$10–50K MRR": "$10–50K MRR",
       "$50K+ MRR": "$50K+ MRR",
     },
+    roles: {
+      founder: "Құрылтайшы",
+      investor: "Инвестор",
+    },
   },
 
   scoring: {

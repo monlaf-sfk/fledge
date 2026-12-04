@@ -2,6 +2,7 @@
 // industry 35 · stage 30 · geography 20 · ticket size 15. Same formula for both sides.
 import type { InvestorCard, StartupCard } from "./catalog";
 import type { Dictionary } from "./i18n/dictionaries";
+import { geographyLabel, industryLabel } from "./i18n/labels";
 
 const REGION_MEMBERS: Record<string, string[]> = {
   "Central Asia": ["Kazakhstan", "Uzbekistan", "Kyrgyzstan"],
@@ -26,7 +27,7 @@ export function fitScore(startup: StartupCard, investor: InvestorCard, d: Dictio
   const industry = startup.industry.toLowerCase();
   if (investor.industries.some((i) => i.toLowerCase() === industry)) {
     score += 35;
-    reasons.push(d.scoring.investsIn.replace("{industry}", startup.industry));
+    reasons.push(d.scoring.investsIn.replace("{industry}", industryLabel(d, startup.industry)));
   }
   if (investor.stages.includes(startup.stage)) {
     score += 30;
@@ -34,7 +35,7 @@ export function fitScore(startup: StartupCard, investor: InvestorCard, d: Dictio
   }
   if (investor.geographies.some((g) => geoCovers(g, startup.geography))) {
     score += 20;
-    reasons.push(d.scoring.covers.replace("{geo}", startup.geography));
+    reasons.push(d.scoring.covers.replace("{geo}", geographyLabel(d, startup.geography)));
   } else if (investor.geographies.some((g) => REGION_MEMBERS[startup.geography]?.includes(g))) {
     score += 10;
     reasons.push(d.scoring.partialGeo);

@@ -1,0 +1,102 @@
+# Fledge bot factory
+
+Seeds a Fledge Supabase project with startup cards and simulates product usage so the
+feed, matches, chat and PostHog dashboards are not empty.
+
+Runs on the **anon key only**. Every bot is a normal user: sign-up through the Auth API,
+then writes through RLS exactly like the web app. No service-role key, nothing that
+bypasses row-level security.
+
+## What a run does
+
+`tick` (one Vercel cron invocation) creates a few bots and their history:
+
+1. Logs in (or creates) the `orchestrator@<domain>` investor bot.
+2. Reads the public card tables to see which projects are already seeded.
+3. Creates `BOT_DAILY_COUNT` founder bots, each with a startup card built from the dataset.
+4. Simulates browsing: `card_viewed` for a few investor cards.
+5. Swipes: the founder presses Interested on the orchestrator, the orchestrator presses
+   Interested on the new startup. The database trigger creates the match.
+6. Sends two messages in that match.
+7. Creates an investor bot when the founder/investor ratio drops below 3:1.
+8. Casts one Startup Battle vote.
+
+Every step writes to `events` **and** to PostHog with the same event names and person
+properties the web app uses (`src/lib/track.ts`).
+
+## Datasets
+
+| File                        | Source                                                     | How to refresh                  |
+| --------------------------- | ---------------------------------------------------------- | ------------------------------- |
+| `data/nfactorial-2025.json` | nFactorial School projects page, 2025 cohort (63 projects) | `npm run extract`               |
+| `data/real-startups.json`   | Hacker News "Show HN" posts, real but low-profile products | `node scripts/import-hn.mjs 24` |
+
+Both use the same shape:
+
+```json
+{
+  "id": "2025-0",
+  "name": "SereneAI",
+  "description": "…",
+  "author": "…",
+  "bio": "…",
+  "website": "https://…",
+  "github": "https://…",
+  "demo": "https://…",
+  "logo": "https://…",
+  "cohort": "incubator"
+}
+```
+
+`extract` downloads the public projects page, finds the JS bundle that holds the project
+array, and writes a snapshot. Nothing is scraped at runtime.
+
+**Peerlist is not scraped.** `peerlist.io/startups` returns `403` to automated requests.
+If you have a Peerlist list, export it into `data/real-startups.json` in the shape above;
+the seeder picks it up with no code changes. Do not put credentials in this repo.
+
+## Setup
+
+```bash
+cd bot-factory
+cp .env.example .env.local   # fill in the values
+npm install
+npm run plan                 # prints the first cards in the dataset; no network, no writes
+npm run tick -- --limit=1    # one bot, end to end
+```
+
+`BOT_PASSWORD_SECRET` is required and must stay stable: bot passwords are derived from it,
+so changing it locks you out of accounts created earlier.
+
+`BOT_EMAIL_DOMAIN` defaults to `bots.example.com`. While Supabase "Confirm email" is off
+no mail is sent. If you turn confirmation on, these addresses cannot be verified.
+
+## Deploy on Vercel (Hobby)
+
+Vercel Hobby allows **one cron run per day**, at some point inside the scheduled hour. That
+is exactly the "a couple of bots per day" cadence.
+
+1. Push this folder as its own repository, or import the repo and set **Root Directory** to
+   `bot-factory`.
+2. Add the env vars from `.env.example` in Project Settings.
+3. Deploy. `vercel.json` registers `GET /api/tick` at `0 9 * * *` (UTC).
+4. Set `CRON_SECRET`; Vercel sends it as `Authorization: Bearer …` and the handler rejects
+   anything else.
+
+Manual run:
+
+```bash
+curl -H "Authorization: Bearer $CRON_SECRET" https://<project>.vercel.app/api/tick
+```
+
+## Safety notes
+
+- Bots are **not** marked `is_test`, by request. They count as real users in Insights and
+  in the funnel. If that stops being desirable, flip the flag in `src/events.ts` and set
+  `is_test` when the profile is created.
+- Supabase rate-limits sign-ups per IP. A large backfill in one run will hit it; the tick
+  stops on a rate-limit error and resumes on the next run.
+- The seeder is idempotent: cards are matched by name, accounts by email, and
+  `owner_id` is unique, so re-running does not duplicate anything.
+- Removing a bot is `delete_my_account` from that bot's session; cascades clean up its card,
+  swipes, matches and messages.

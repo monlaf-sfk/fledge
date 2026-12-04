@@ -1,0 +1,24 @@
+{
+  "name": "fledge-bot-factory",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Seeds a Fledge Supabase project with real startup cards and simulates product usage.",
+  "scripts": {
+    "tick": "tsx src/cli.ts tick",
+    "plan": "tsx src/cli.ts plan",
+    "extract": "node scripts/extract-nfactorial.mjs 2025",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.118.0",
+    "posthog-node": "^5.56.2",
+    "ws": "^8.23.1"
+  },
+  "devDependencies": {
+    "@types/node": "^20",
+    "@types/ws": "^8.18.2",
+    "tsx": "^4.19.2",
+    "typescript": "^5"
+  }
+}

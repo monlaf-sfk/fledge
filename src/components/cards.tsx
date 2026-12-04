@@ -3,7 +3,13 @@
 import { Check, Lock } from "lucide-react";
 import { usd, type InvestorCard, type StartupCard } from "@/lib/catalog";
 import { BattleBadges } from "@/components/battle-badges";
-import { investorTypeLabel, stageLabel } from "@/lib/i18n/labels";
+import {
+  geographyLabel,
+  industryLabel,
+  investorTypeLabel,
+  stageLabel,
+  tractionLabel,
+} from "@/lib/i18n/labels";
 import { useI18n } from "@/lib/i18n/client";
 import type { Fit } from "@/lib/scoring";
 
@@ -92,10 +98,10 @@ export function StartupCardView({ s, fit, locked = true }: { s: StartupCard; fit
       {s.problem && <p className="mt-3 text-sm leading-relaxed text-ink-soft/90">{s.problem}</p>}
       <dl className="mt-6 grid grid-cols-2 gap-2.5 text-sm sm:grid-cols-3">
         {[
-          [d.cards.industry, s.industry],
-          [d.cards.geography, s.geography],
+          [d.cards.industry, industryLabel(d, s.industry)],
+          [d.cards.geography, geographyLabel(d, s.geography)],
           [d.cards.raising, s.funding_target_usd ? usd(s.funding_target_usd) : "—"],
-          [d.cards.traction, s.traction_range],
+          [d.cards.traction, tractionLabel(d, s.traction_range)],
           [d.cards.team, !s.team_size ? "—" : s.team_size === 1 ? d.cards.soloFounder : d.cards.people.replace("{count}", String(s.team_size))],
           [d.cards.wants, s.looking_for.map((t) => investorTypeLabel(d, t)).join(", ") || "—"],
         ].map(([k, v]) => (
@@ -131,8 +137,8 @@ export function InvestorCardView({ i, fit, locked = true }: { i: InvestorCard; f
         {[
           [d.cards.ticket, i.ticket_min_usd ? `${usd(i.ticket_min_usd)}–${usd(i.ticket_max_usd)}` : "—"],
           [d.cards.stages, i.stages.map((s) => stageLabel(d, s)).join(", ")],
-          [d.cards.sectors, i.industries.join(", ")],
-          [d.cards.geography, i.geographies.join(", ")],
+          [d.cards.sectors, i.industries.map((x) => industryLabel(d, x)).join(", ")],
+          [d.cards.geography, i.geographies.map((x) => geographyLabel(d, x)).join(", ")],
         ].map(([k, v]) => (
           <div key={k} className="rounded-xl bg-paper/10 px-3 py-2">
             <dt className="font-mono text-[10px] uppercase tracking-wider text-paper/50">{k}</dt>
