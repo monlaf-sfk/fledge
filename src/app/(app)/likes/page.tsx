@@ -111,7 +111,11 @@ export default async function LikesPage() {
                 ) : (
                   <StartupCardView s={attachStartupBadges(card as StartupCard, badges)} fit={fit} />
                 )}
-                <LikesActions targetId={card.id} score={fit.score} />
+                <LikesActions
+                  targetId={card.id}
+                  targetKind={founder ? "investor" : "startup"}
+                  score={fit.score}
+                />
               </div>
             );
           })}

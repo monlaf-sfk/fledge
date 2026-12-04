@@ -105,7 +105,7 @@ export function BattleClient({
           <span className="rounded-full bg-paper px-3 py-1 font-medium">{stageLabel(d, startup.stage)}</span>
           <span className="inline-flex items-center gap-1 rounded-full bg-signal/10 px-3 py-1 font-medium text-signal">
             <Heart className="size-3" strokeWidth={2.5} aria-hidden />
-            {candidate.likes_count} {d.battle.likes}
+            {candidate.total_likes} {d.battle.likes}
           </span>
         </div>
         {startup.badges && (

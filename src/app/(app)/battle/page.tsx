@@ -177,7 +177,8 @@ function Leaderboard({
                 <div className="min-w-0">
                   <p className="truncate font-medium">{standing.startup.name}</p>
                   <p className="truncate text-xs text-ink-soft">
-                    {industryLabel(d, standing.startup.industry)} · {stageLabel(d, standing.startup.stage)}
+                    {industryLabel(d, standing.startup.industry)} · {stageLabel(d, standing.startup.stage)} ·{" "}
+                    <Heart className="inline size-3 align-[-2px] text-signal" aria-hidden /> {standing.total_likes}
                   </p>
                   {standing.startup.badges && (
                     <div className="mt-1">
