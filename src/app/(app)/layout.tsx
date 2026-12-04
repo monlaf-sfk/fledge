@@ -2,6 +2,7 @@ import { Logo } from "@/components/logo";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { AccountLink, NavLinks } from "@/components/nav-links";
 import { AnalyticsProvider } from "@/components/analytics-provider";
+import { MatchNotifier } from "@/components/match-notifier";
 import { signOut } from "@/app/auth/actions";
 import { requireSession } from "@/lib/session";
 import { getDictionary } from "@/lib/i18n/server";
@@ -37,6 +38,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </div>
         )}
       </header>
+      {ownCardId && <MatchNotifier />}
       {children}
     </div>
   );

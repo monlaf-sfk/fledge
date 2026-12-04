@@ -433,6 +433,7 @@ export const kk: Dictionary = {
     unlocked: "Толық профиль мен чат енді ашылды.",
     openChat: "Чатты ашу",
     keepSwiping: "Свайптауды жалғастыру",
+    matchedWith: "{name} екеуіңіз мэтч болдыңыздар",
     unknownAction: "Белгісіз әрекет.",
   },
 
