@@ -400,7 +400,7 @@ export const kk: Dictionary = {
     titleInvestor: "Тезисіңіздің ішіндегі стартаптар.",
     titleMixedFounder: "Құрылтайшылар мен инвесторлар — сізге сәйкес.",
     titleMixedInvestor: "Стартаптар мен инвесторлар — сізге сәйкес.",
-    modeLabel: "Қарау",
+    modeLabel: "Кімді свайптайсыз?",
     modeAria: "Кімді іздейтініңізді таңдаңыз",
     modeFounders: "Құрылтайшылар",
     modeInvestors: "Инвесторлар",

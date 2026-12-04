@@ -6,8 +6,10 @@ import {
   ArrowDown,
   ArrowLeft,
   ArrowRight,
+  Briefcase,
   Heart,
   Lightbulb,
+  Rocket,
   Star,
   X,
   type LucideIcon,
@@ -164,14 +166,18 @@ export function Deck({ feeds, initialMode }: { feeds: FeedBundle; initialMode: F
     setMode((m) => (m === "founders" ? "investors" : "founders"));
   };
   const other = mode === "founders" ? d.discover.foundersWord : d.discover.investorsWord;
+  const remaining = {
+    founders: feeds.founders.filter((item) => !handled.has(cardKey(item))).length,
+    investors: feeds.investors.filter((item) => !handled.has(cardKey(item))).length,
+  };
   const tabs = (
-    <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-      <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-ink-soft">{d.discover.modeLabel}</p>
+    <div className="mb-5 rounded-2xl border border-ink/10 bg-white/60 p-3 sm:p-4">
+      <p className="text-sm font-medium">{d.discover.modeLabel}</p>
       <div
         role="tablist"
         aria-label={d.discover.modeAria}
         onKeyDown={onTabKey}
-        className="inline-flex w-fit rounded-full border border-ink/15 bg-white/70 p-1"
+        className="mt-3 grid grid-cols-2 gap-1 rounded-full border border-ink/15 bg-white/70 p-1"
       >
         {(["founders", "investors"] as const).map((m) => {
           const active = mode === m;
@@ -183,11 +189,23 @@ export function Deck({ feeds, initialMode }: { feeds: FeedBundle; initialMode: F
               aria-selected={active}
               onClick={() => setMode(m)}
               disabled={Boolean(leaving)}
-              className={`rounded-full px-4 py-2 text-sm font-medium transition disabled:opacity-60 ${
+              className={`flex items-center justify-center gap-2 rounded-full px-4 py-2.5 text-sm font-medium transition disabled:opacity-60 ${
                 active ? "bg-ink text-paper" : "text-ink-soft hover:text-ink"
               }`}
             >
-              {m === "founders" ? d.discover.modeFounders : d.discover.modeInvestors}
+              {m === "founders" ? (
+                <Rocket className="size-4" aria-hidden />
+              ) : (
+                <Briefcase className="size-4" aria-hidden />
+              )}
+              <span>{m === "founders" ? d.discover.modeFounders : d.discover.modeInvestors}</span>
+              <span
+                className={`rounded-full px-1.5 text-[11px] ${
+                  active ? "bg-paper/20 text-paper" : "bg-ink/5 text-ink-soft"
+                }`}
+              >
+                {remaining[m]}
+              </span>
             </button>
           );
         })}

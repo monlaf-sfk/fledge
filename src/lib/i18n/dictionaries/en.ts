@@ -401,7 +401,7 @@ export const en = {
     titleInvestor: "Startups inside your thesis.",
     titleMixedFounder: "Founders and investors, ranked for you.",
     titleMixedInvestor: "Startups and investors, ranked for you.",
-    modeLabel: "Browse",
+    modeLabel: "Who do you want to swipe?",
     modeAria: "Choose who to discover",
     modeFounders: "Founders",
     modeInvestors: "Investors",

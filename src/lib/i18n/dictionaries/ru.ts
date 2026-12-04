@@ -400,7 +400,7 @@ export const ru: Dictionary = {
     titleInvestor: "Стартапы внутри вашего тезиса.",
     titleMixedFounder: "Основатели и инвесторы — по соответствию вам.",
     titleMixedInvestor: "Стартапы и инвесторы — по соответствию вам.",
-    modeLabel: "Смотреть",
+    modeLabel: "Кого вы хотите свайпать?",
     modeAria: "Выберите, кого искать",
     modeFounders: "Основатели",
     modeInvestors: "Инвесторы",
