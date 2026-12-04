@@ -26,19 +26,19 @@ then sign-up logs the user in immediately.
 
 ## Routes
 
-| Route | What it does |
-| --- | --- |
-| `/` | Landing page. CTAs go to `/signup?role=founder` or `/signup?role=investor` |
-| `/signup` | Role picker + name, email, password. Server-side validation |
-| `/login` | Email + password. Supports `?next=` (same-site paths only) |
-| `/auth/callback` | Email confirmation link → session |
-| `/dashboard` | Counters (Interested sent, Saved, Matches) and links |
-| `/onboarding` | Role-specific profile form. Card fields are public; contacts, deck, metrics unlock after a match |
-| `/discover` | Ranked feed with Pass / Save / Interested (keys ← ↓ →). Match pop-up on mutual interest |
-| `/saved` | Saved profiles, can still press Pass or Interested |
-| `/matches`, `/matches/[id]` | Matches list, unlocked details, chat (polls every 5 s) |
-| `/battle` | Startup Battle: today's vote, live results, weekly leaderboard, previous winners |
-| `/insights` | Team-only analytics dashboard (admins). Grant access: `update profiles set is_admin = true where email = '…';` in Supabase SQL Editor |
+| Route                       | What it does                                                                                                                          |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `/`                         | Landing page. CTAs go to `/signup?role=founder` or `/signup?role=investor`                                                            |
+| `/signup`                   | Role picker + name, email, password. Server-side validation                                                                           |
+| `/login`                    | Email + password. Supports `?next=` (same-site paths only)                                                                            |
+| `/auth/callback`            | Email confirmation link → session                                                                                                     |
+| `/dashboard`                | Counters (Interested sent, Saved, Matches) and links                                                                                  |
+| `/onboarding`               | Role-specific profile form. Card fields are public; contacts, deck, metrics unlock after a match                                      |
+| `/discover`                 | Ranked feed with Pass / Save / Interested (keys ← ↓ →). Match pop-up on mutual interest                                               |
+| `/saved`                    | Saved profiles, can still press Pass or Interested                                                                                    |
+| `/matches`, `/matches/[id]` | Matches list, unlocked details, chat (polls every 5 s)                                                                                |
+| `/battle`                   | Startup Battle: today's vote, live results, weekly leaderboard, previous winners                                                      |
+| `/insights`                 | Team-only analytics dashboard (admins). Grant access: `update profiles set is_admin = true where email = '…';` in Supabase SQL Editor |
 
 ## Where things live
 
@@ -47,9 +47,11 @@ then sign-up logs the user in immediately.
 - `src/middleware.ts` — protects `/dashboard`, sends logged-in users away from `/login`, `/signup`
 - `supabase/migrations/0001_profiles.sql` — `user_role` enum, `profiles` table, RLS, sign-up trigger
 
-> The trigger rejects any new user without `role` = `founder`/`investor` in metadata.
-> So "Add user" in the Supabase dashboard or a future Google OAuth button fails with
-> `Invalid role: null` until that flow also passes a role.
+> The trigger reads `role` from sign-up metadata. `0012_fix_signup_role.sql` makes it
+> tolerant: a missing or unrecognised role falls back to `founder` instead of aborting
+> the user insert, and it backfills profiles for auth users that have none. Users created
+> from the Supabase dashboard therefore get a founder profile; change the role in SQL if
+> they should be investors.
 
 ## Product logic
 
@@ -61,9 +63,9 @@ then sign-up logs the user in immediately.
 - **Profile images** (`0010_profile_images.sql`): `profiles.avatar_url` plus `startups.logo_url` /
   `investor_profiles.logo_url`. Uploads go to the public `profile-images` bucket under the user's
   own folder; the browser resizes them before upload.
-- **Demo profiles** (`0003_demo_profiles.sql`): 12 startups + 10 investors, `is_demo = true`,
-  labelled DEMO on cards. Some auto-reciprocate Interested so the demo shows a match. Demo matches
-  are excluded from the Insights funnel.
+- **Demo profiles**: seeded by `0003_demo_profiles.sql`; delete the `is_demo = true` rows
+  manually when you no longer need them. `0011_fix_swipe_matching.sql` makes a match require two
+  real Interested swipes, so an ownerless demo card can never produce one.
 - **Events** (`events` table): `signup_completed`, `profile_completed`, `card_viewed`,
   `card_action`, `match_created` (from the trigger), `message_sent`. `funnel_summary()` returns
   aggregate counts only.

@@ -89,6 +89,10 @@ export const en = {
       "$10–50K MRR": "$10–50K MRR",
       "$50K+ MRR": "$50K+ MRR",
     },
+    roles: {
+      founder: "Founder",
+      investor: "Investor",
+    },
   },
 
   scoring: {

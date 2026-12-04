@@ -88,6 +88,10 @@ export const ru: Dictionary = {
       "$10–50K MRR": "$10–50K MRR",
       "$50K+ MRR": "$50K+ MRR",
     },
+    roles: {
+      founder: "Основатель",
+      investor: "Инвестор",
+    },
   },
 
   scoring: {

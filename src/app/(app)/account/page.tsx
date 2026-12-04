@@ -81,7 +81,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
               <dt className="font-mono text-[11px] uppercase tracking-[0.16em] text-ink-soft">{d.common.email}</dt>
               <dd className="break-all">{email}</dd>
               <dt className="font-mono text-[11px] uppercase tracking-[0.16em] text-ink-soft">{d.account.role}</dt>
-              <dd className="capitalize">{role}</dd>
+              <dd>{d.catalog.roles[role]}</dd>
             </dl>
           </div>
         </section>
