@@ -48,3 +48,51 @@ export function fitScore(startup: StartupCard, investor: InvestorCard, d: Dictio
 
   return { score, reasons };
 }
+
+// Founder ↔ founder networking fit: same industry, stage and geography are the signals
+// that make collaboration, co-founding or experience exchange most useful.
+export function founderFit(a: StartupCard, b: StartupCard, d: Dictionary): Fit {
+  let score = 0;
+  const reasons: string[] = [];
+
+  if (a.industry.toLowerCase() === b.industry.toLowerCase()) {
+    score += 35;
+    reasons.push(d.scoring.sharedIndustry.replace("{industry}", industryLabel(d, a.industry)));
+  }
+  if (a.stage === b.stage) {
+    score += 30;
+    reasons.push(d.scoring.sameStage);
+  }
+  if (a.geography.toLowerCase() === b.geography.toLowerCase()) {
+    score += 20;
+    reasons.push(d.scoring.sharedGeography.replace("{geo}", geographyLabel(d, a.geography)));
+  }
+
+  return { score, reasons };
+}
+
+// Investor ↔ investor networking fit: overlapping sectors, stages, geographies and
+// cheque ranges indicate a useful peer for deal flow and experience exchange.
+export function investorFit(a: InvestorCard, b: InvestorCard, d: Dictionary): Fit {
+  let score = 0;
+  const reasons: string[] = [];
+
+  if (a.industries.some((x) => b.industries.some((y) => x.toLowerCase() === y.toLowerCase()))) {
+    score += 35;
+    reasons.push(d.scoring.sharesSectors);
+  }
+  if (a.stages.some((s) => b.stages.includes(s))) {
+    score += 30;
+    reasons.push(d.scoring.sameStageFocus);
+  }
+  if (a.geographies.some((g) => b.geographies.some((h) => geoCovers(g, h) || geoCovers(h, g)))) {
+    score += 20;
+    reasons.push(d.scoring.sharesGeography);
+  }
+  if (a.ticket_min_usd <= b.ticket_max_usd && b.ticket_min_usd <= a.ticket_max_usd) {
+    score += 15;
+    reasons.push(d.scoring.similarTicket);
+  }
+
+  return { score, reasons };
+}

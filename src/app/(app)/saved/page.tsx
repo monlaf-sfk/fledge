@@ -8,7 +8,7 @@ import {
   type StartupCard,
 } from "@/lib/catalog";
 import { attachStartupBadges, loadStartupBadges } from "@/lib/badges";
-import { fitScore } from "@/lib/scoring";
+import { fitScore, founderFit, investorFit, type Fit } from "@/lib/scoring";
 import { requireOnboarded } from "@/lib/session";
 import { getDictionary } from "@/lib/i18n/server";
 import { SavedActions } from "./saved-actions";
@@ -18,30 +18,49 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: d.saved.metadataTitle };
 }
 
+type SavedRow = {
+  startup_id: string | null;
+  investor_id: string | null;
+  startup: StartupCard | null;
+  investor: InvestorCard | null;
+};
+
+type SavedItem =
+  | { kind: "startup"; card: StartupCard }
+  | { kind: "investor"; card: InvestorCard };
+
 export default async function SavedPage() {
-  const { supabase, userId, role, ownCardId } = await requireOnboarded();
+  const { supabase, userId, role } = await requireOnboarded();
   const { d } = await getDictionary();
   const founder = role === "founder";
 
-  const [{ data: rows }, { data: own }] = await Promise.all([
+  const [{ data: rows }, { data: ownStartup }, { data: ownInvestor }] = await Promise.all([
     supabase
       .from("swipes")
-      .select(founder ? `investor:investor_profiles(${INVESTOR_COLUMNS})` : `startup:startups(${STARTUP_COLUMNS})`)
+      .select(`startup_id, investor_id, startup:startups(${STARTUP_COLUMNS}), investor:investor_profiles(${INVESTOR_COLUMNS})`)
       .eq("actor_id", userId)
       .eq("action", "save")
       .order("updated_at", { ascending: false }),
-    founder
-      ? supabase.from("startups").select(STARTUP_COLUMNS).eq("id", ownCardId!).single()
-      : supabase.from("investor_profiles").select(INVESTOR_COLUMNS).eq("id", ownCardId!).single(),
+    supabase.from("startups").select(STARTUP_COLUMNS).eq("owner_id", userId).maybeSingle(),
+    supabase.from("investor_profiles").select(INVESTOR_COLUMNS).eq("owner_id", userId).maybeSingle(),
   ]);
 
-  const items = ((rows ?? []) as unknown as { investor?: InvestorCard; startup?: StartupCard }[])
-    .map((r) => (founder ? r.investor : r.startup))
-    .filter((c): c is InvestorCard & StartupCard => Boolean(c));
+  // Saved profiles can now come from either category, for either account role.
+  const items: SavedItem[] = ((rows ?? []) as unknown as SavedRow[]).flatMap(
+    (row): SavedItem[] => {
+      if (row.startup && row.startup.owner_id !== userId) {
+        return [{ kind: "startup", card: row.startup }];
+      }
+      if (row.investor && row.investor.owner_id !== userId) {
+        return [{ kind: "investor", card: row.investor }];
+      }
+      return [];
+    },
+  );
 
   const badges = await loadStartupBadges(
     supabase,
-    founder ? [] : items.map((card) => card.id),
+    items.filter((item): item is Extract<SavedItem, { kind: "startup" }> => item.kind === "startup").map((item) => item.card.id),
   );
 
   return (
@@ -60,18 +79,29 @@ export default async function SavedPage() {
         </div>
       ) : (
         <div className="mt-10 grid gap-8 md:grid-cols-2">
-          {items.map((card) => {
-            const fit = founder
-              ? fitScore(own as StartupCard, card as InvestorCard, d)
-              : fitScore(card as StartupCard, own as InvestorCard, d);
+          {items.map((item) => {
+            let fit: Fit | undefined;
+            if (item.kind === "startup") {
+              fit = founder && ownStartup
+                ? founderFit(ownStartup as StartupCard, item.card, d)
+                : !founder && ownInvestor
+                  ? fitScore(item.card, ownInvestor as InvestorCard, d)
+                  : undefined;
+            } else {
+              fit = founder && ownStartup
+                ? fitScore(ownStartup as StartupCard, item.card, d)
+                : !founder && ownInvestor
+                  ? investorFit(ownInvestor as InvestorCard, item.card, d)
+                  : undefined;
+            }
             return (
-              <div key={card.id} className="space-y-3">
-                {founder ? (
-                  <InvestorCardView i={card as InvestorCard} fit={fit} />
+              <div key={`${item.kind}:${item.card.id}`} className="space-y-3">
+                {item.kind === "startup" ? (
+                  <StartupCardView s={attachStartupBadges(item.card, badges)} fit={fit} />
                 ) : (
-                  <StartupCardView s={attachStartupBadges(card as StartupCard, badges)} fit={fit} />
+                  <InvestorCardView i={item.card} fit={fit} />
                 )}
-                <SavedActions targetId={card.id} score={fit.score} />
+                <SavedActions targetId={item.card.id} kind={item.kind} score={fit?.score ?? 0} />
               </div>
             );
           })}
