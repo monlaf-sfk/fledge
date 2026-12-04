@@ -433,6 +433,7 @@ export const ru: Dictionary = {
     unlocked: "Полный профиль и чат теперь открыты.",
     openChat: "Открыть чат",
     keepSwiping: "Продолжить свайпать",
+    matchedWith: "У вас мэтч с {name}",
     unknownAction: "Неизвестное действие.",
   },
 

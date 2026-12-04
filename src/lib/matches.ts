@@ -114,6 +114,17 @@ export async function loadMatches(session: Session) {
   return hydrate(session, (data ?? []) as unknown as MatchBase[]);
 }
 
+// Matches created strictly after `since`, oldest first. Used by the in-app match notifier.
+export async function loadMatchesSince(session: Session, since: string) {
+  const { data } = await session.supabase
+    .from("matches")
+    .select("*")
+    .gt("created_at", since)
+    .order("created_at", { ascending: true })
+    .limit(10);
+  return hydrate(session, (data ?? []) as unknown as MatchBase[]);
+}
+
 export async function loadMatch(session: Session, id: string) {
   const { data } = await session.supabase.from("matches").select("*").eq("id", id).maybeSingle();
   if (!data) return null;

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { ArrowRight, Heart, X } from "lucide-react";
 import { swipe } from "../discover/actions";
+import { markMatchSeen } from "@/components/match-notifier";
 import { useI18n } from "@/lib/i18n/client";
 
 export function SavedActions({
@@ -26,7 +27,10 @@ export function SavedActions({
     startTransition(async () => {
       const res = await swipe(targetId, action, score, kind);
       if (res.error) return setError(res.error);
-      if (res.matchId) return setMatchId(res.matchId);
+      if (res.matchId) {
+        markMatchSeen(res.matchId);
+        return setMatchId(res.matchId);
+      }
       router.refresh();
     });
 

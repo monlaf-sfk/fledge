@@ -13,6 +13,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { InvestorCardView, StartupCardView } from "@/components/cards";
+import { markMatchSeen } from "@/components/match-notifier";
 import type { FeedBundle, FeedItem, FeedMode } from "@/lib/feed";
 import { useI18n } from "@/lib/i18n/client";
 import { swipe, trackCardView, type SwipeAction } from "./actions";
@@ -108,6 +109,7 @@ export function Deck({ feeds, initialMode }: { feeds: FeedBundle; initialMode: F
         if (res.error) setError(res.error);
         else if (!res.matchId) setToast(toastText[action]);
         if (res.matchId) {
+          markMatchSeen(res.matchId);
           setMatch({
             id: res.matchId,
             name: item.kind === "investor" ? item.card.display_name : item.card.name,
