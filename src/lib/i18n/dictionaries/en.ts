@@ -16,6 +16,7 @@ export const en = {
     pass: "Pass",
     interested: "Interested",
     matches: "Matches",
+    likes: "Likes",
     saved: "Saved",
     discover: "Discover",
     battle: "Startup Battle",
@@ -649,6 +650,15 @@ export const en = {
     eyebrow: "Saved · {count}",
     title: "Worth a second look.",
     empty: "Nothing saved yet. Press Save in Discover to keep a profile for later.",
+    matched: "It's a match — open chat",
+  },
+
+  likes: {
+    metadataTitle: "Likes · Fledge",
+    eyebrow: "People who liked you · {count}",
+    titleA: "Someone is",
+    titleB: "interested.",
+    empty: "No new likes yet. More people will appear here when they press Interested.",
     matched: "It's a match — open chat",
   },
 

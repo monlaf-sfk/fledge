@@ -5,11 +5,12 @@ import { usePathname } from "next/navigation";
 import { Trophy, type LucideIcon } from "lucide-react";
 import { useI18n } from "@/lib/i18n/client";
 
-type NavKey = "discover" | "saved" | "matches" | "battle" | "insights";
+type NavKey = "discover" | "likes" | "saved" | "matches" | "battle" | "insights";
 type NavItem = { href: string; key: NavKey; Icon?: LucideIcon };
 
 const LINKS: NavItem[] = [
   { href: "/discover", key: "discover" },
+  { href: "/likes", key: "likes" },
   { href: "/saved", key: "saved" },
   { href: "/matches", key: "matches" },
   { href: "/battle", key: "battle", Icon: Trophy },
@@ -20,6 +21,7 @@ export function NavLinks({ mobile = false, isAdmin = false }: { mobile?: boolean
   const { d } = useI18n();
   const labels: Record<NavKey, string> = {
     discover: d.common.discover,
+    likes: d.common.likes,
     saved: d.common.saved,
     matches: d.common.matches,
     battle: d.common.battle,
