@@ -434,6 +434,7 @@ export const en = {
     unlocked: "Full profile and chat are now unlocked.",
     openChat: "Open chat",
     keepSwiping: "Keep swiping",
+    matchedWith: "You matched with {name}",
     unknownAction: "Unknown action.",
   },
 
