@@ -56,10 +56,14 @@ then sign-up logs the user in immediately.
 ## Product logic
 
 - **Fit score** (`src/lib/scoring.ts`): industry 35 · stage 30 · geography 20 · ticket 15.
+  Same-role feeds use `founderFit` / `investorFit` (shared industry, stage, geography and cheque).
 - **Match**: DB trigger `handle_swipe` creates a match when both sides press Interested,
-  whoever is second. Clients cannot insert matches.
+  whoever is second. It covers founder ↔ investor, founder ↔ founder and investor ↔ investor
+  (`0013_networking_matches.sql`). Clients cannot insert matches; an advisory lock makes
+  simultaneous reciprocal swipes safe.
 - **Progressive disclosure**: `startups` / `investor_profiles` are readable by any signed-in user;
-  `startup_private` / `investor_private` only by the owner or a matched party (RLS).
+  `startup_private` / `investor_private` only by the owner or a matched party (RLS), including
+  same-role matches.
 - **Profile images** (`0010_profile_images.sql`): `profiles.avatar_url` plus `startups.logo_url` /
   `investor_profiles.logo_url`. Uploads go to the public `profile-images` bucket under the user's
   own folder; the browser resizes them before upload.
