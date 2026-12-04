@@ -13,7 +13,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { InvestorCardView, StartupCardView } from "@/components/cards";
-import type { FeedItem } from "@/lib/feed";
+import type { FeedBundle, FeedItem, FeedMode } from "@/lib/feed";
 import { useI18n } from "@/lib/i18n/client";
 import { swipe, trackCardView, type SwipeAction } from "./actions";
 
@@ -29,8 +29,12 @@ const HINT_KEY = "fledge_hint_deck";
 
 type Toast = { text: string; href?: string; cta?: string };
 
-export function Deck({ items, other }: { items: FeedItem[]; other: string }) {
+const cardKey = (item: FeedItem) => `${item.kind}:${item.card.id}`;
+
+export function Deck({ feeds, initialMode }: { feeds: FeedBundle; initialMode: FeedMode }) {
   const { d } = useI18n();
+  const [mode, setMode] = useState<FeedMode>(initialMode);
+  const items = feeds[mode];
   const BUTTONS: { action: SwipeAction; label: string; Icon: LucideIcon; Key: LucideIcon; cls: string }[] = [
     { action: "pass", label: d.common.pass, Icon: X, Key: ArrowLeft, cls: "bg-white text-ink hover:bg-paper-deep" },
     { action: "save", label: d.common.save, Icon: Star, Key: ArrowDown, cls: "bg-white text-ink hover:bg-paper-deep" },
@@ -44,9 +48,9 @@ export function Deck({ items, other }: { items: FeedItem[]; other: string }) {
     }),
     [d],
   );
-  // Track handled ids, not an index: a server refresh can hand us a shorter list.
+  // Track handled cards by kind + id, not an index: a server refresh can hand us a
+  // shorter list, and switching categories must not bring already-swiped cards back.
   const [handled, setHandled] = useState<Set<string>>(() => new Set());
-  const [total] = useState(items.length);
   const [leaving, setLeaving] = useState<SwipeAction | null>(null);
   const [match, setMatch] = useState<{ id: string; name: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -54,6 +58,7 @@ export function Deck({ items, other }: { items: FeedItem[]; other: string }) {
   const [hint, setHint] = useState(false);
   const [drag, setDrag] = useState<{ dx: number; dy: number } | null>(null);
   const start = useRef<{ x: number; y: number; id: number } | null>(null);
+  const viewed = useRef<Set<string>>(new Set());
   const [, startTransition] = useTransition();
 
   // First-visit hint; hidden for good after "Got it" or the first swipe.
@@ -75,16 +80,21 @@ export function Deck({ items, other }: { items: FeedItem[]; other: string }) {
     return () => clearTimeout(t);
   }, [toast]);
 
-  const queue = items.filter((i) => !handled.has(i.card.id));
+  const queue = items.filter((i) => !handled.has(cardKey(i)));
   const current = queue[0];
-  const currentId = current?.card.id;
-  const position = handled.size;
+  const currentKey = current ? cardKey(current) : undefined;
+  const position = items.filter((i) => handled.has(cardKey(i))).length;
+  const total = items.length;
 
   useEffect(() => {
-    if (current) void trackCardView(current.card.id, current.fit.score, position);
-    // Track once per card, not on every re-render with a new object.
+    if (!current) return;
+    const key = cardKey(current);
+    if (viewed.current.has(key)) return;
+    viewed.current.add(key);
+    void trackCardView(current.card.id, current.fit.score, position, current.kind);
+    // Track once per card, not on every re-render or category switch.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentId]);
+  }, [currentKey]);
 
   const act = useCallback(
     (action: SwipeAction) => {
@@ -94,7 +104,7 @@ export function Deck({ items, other }: { items: FeedItem[]; other: string }) {
       dismissHint();
       const item = current;
       startTransition(async () => {
-        const res = await swipe(item.card.id, action, item.fit.score);
+        const res = await swipe(item.card.id, action, item.fit.score, item.kind);
         if (res.error) setError(res.error);
         else if (!res.matchId) setToast(toastText[action]);
         if (res.matchId) {
@@ -105,7 +115,7 @@ export function Deck({ items, other }: { items: FeedItem[]; other: string }) {
         }
       });
       setTimeout(() => {
-        setHandled((h) => new Set(h).add(item.card.id));
+        setHandled((h) => new Set(h).add(cardKey(item)));
         setLeaving(null);
       }, 280);
     },
@@ -138,6 +148,8 @@ export function Deck({ items, other }: { items: FeedItem[]; other: string }) {
     const onKey = (e: KeyboardEvent) => {
       if (match || e.repeat || e.altKey || e.metaKey || e.ctrlKey) return;
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      // Arrow keys inside the category selector switch categories, not cards.
+      if (e.target instanceof HTMLElement && e.target.closest('[role="tablist"]')) return;
       if (e.key === "ArrowLeft") act("pass");
       if (e.key === "ArrowDown") act("save");
       if (e.key === "ArrowRight") act("interested");
@@ -146,18 +158,58 @@ export function Deck({ items, other }: { items: FeedItem[]; other: string }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [act, match]);
 
+  const onTabKey = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    e.preventDefault();
+    setMode((m) => (m === "founders" ? "investors" : "founders"));
+  };
+  const other = mode === "founders" ? d.discover.foundersWord : d.discover.investorsWord;
+  const tabs = (
+    <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+      <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-ink-soft">{d.discover.modeLabel}</p>
+      <div
+        role="tablist"
+        aria-label={d.discover.modeAria}
+        onKeyDown={onTabKey}
+        className="inline-flex w-fit rounded-full border border-ink/15 bg-white/70 p-1"
+      >
+        {(["founders", "investors"] as const).map((m) => {
+          const active = mode === m;
+          return (
+            <button
+              key={m}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => setMode(m)}
+              disabled={Boolean(leaving)}
+              className={`rounded-full px-4 py-2 text-sm font-medium transition disabled:opacity-60 ${
+                active ? "bg-ink text-paper" : "text-ink-soft hover:text-ink"
+              }`}
+            >
+              {m === "founders" ? d.discover.modeFounders : d.discover.modeInvestors}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+
   if (!current) {
     return (
-      <div className="rounded-[26px] border-2 border-dashed border-ink/20 p-10 text-center">
-        <p className="font-display text-3xl">{d.discover.noMoreTitle.replace("{other}", other)}</p>
-        <p className="mt-3 text-ink-soft">{d.discover.noMoreBody}</p>
-        <div className="mt-8 flex justify-center gap-3">
-          <Link href="/saved" className="rounded-full bg-ink px-5 py-3 font-medium text-paper hover:bg-signal">
-            {d.common.openSaved}
-          </Link>
-          <Link href="/matches" className="rounded-full border-2 border-ink px-5 py-3 font-medium hover:border-signal hover:text-signal">
-            {d.common.matches}
-          </Link>
+      <div>
+        {tabs}
+        <div className="rounded-[26px] border-2 border-dashed border-ink/20 p-10 text-center">
+          <p className="font-display text-3xl">{d.discover.noMoreTitle.replace("{other}", other)}</p>
+          <p className="mt-3 text-ink-soft">{d.discover.noMoreBody}</p>
+          <div className="mt-8 flex justify-center gap-3">
+            <Link href="/saved" className="rounded-full bg-ink px-5 py-3 font-medium text-paper hover:bg-signal">
+              {d.common.openSaved}
+            </Link>
+            <Link href="/matches" className="rounded-full border-2 border-ink px-5 py-3 font-medium hover:border-signal hover:text-signal">
+              {d.common.matches}
+            </Link>
+          </div>
         </div>
       </div>
     );
@@ -167,6 +219,7 @@ export function Deck({ items, other }: { items: FeedItem[]; other: string }) {
 
   return (
     <div>
+      {tabs}
       {hint && (
         <div role="note" className="mb-5 flex items-start gap-4 rounded-2xl border border-signal/40 bg-signal/10 p-4 text-sm">
           <Lightbulb className="mt-0.5 size-5 shrink-0 text-signal" aria-hidden />
