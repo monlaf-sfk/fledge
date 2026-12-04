@@ -7,7 +7,15 @@ import { ArrowRight, Heart, X } from "lucide-react";
 import { swipe } from "../discover/actions";
 import { useI18n } from "@/lib/i18n/client";
 
-export function SavedActions({ targetId, score }: { targetId: string; score: number }) {
+export function SavedActions({
+  targetId,
+  kind,
+  score,
+}: {
+  targetId: string;
+  kind: "startup" | "investor";
+  score: number;
+}) {
   const { d } = useI18n();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -16,7 +24,7 @@ export function SavedActions({ targetId, score }: { targetId: string; score: num
 
   const run = (action: "pass" | "interested") =>
     startTransition(async () => {
-      const res = await swipe(targetId, action, score);
+      const res = await swipe(targetId, action, score, kind);
       if (res.error) return setError(res.error);
       if (res.matchId) return setMatchId(res.matchId);
       router.refresh();
