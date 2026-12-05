@@ -1,5 +1,9 @@
 import { createHash } from "node:crypto";
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import {
+  createClient,
+  type SupabaseClient,
+  type WebSocketLikeConstructor,
+} from "@supabase/supabase-js";
 import WebSocket from "ws";
 
 export type Role = "founder" | "investor";
@@ -21,7 +25,7 @@ export function anonClient(url: string, key: string): SupabaseClient {
     // supabase-js builds a Realtime client eagerly, and on Node <22 that throws
     // because there is no global WebSocket. We never open a socket; supplying the
     // constructor is only here to satisfy initialization on Node 20.
-    realtime: { transport: WebSocket },
+    realtime: { transport: WebSocket as unknown as WebSocketLikeConstructor },
   });
 }
 
@@ -48,6 +52,18 @@ async function login(
       `login failed for ${email}: ${error?.message ?? "no user"}`,
     );
   return { email, userId: data.user.id, role, client };
+}
+
+// Log in to an account created by an earlier run. Peer matching needs the other
+// founder's own session, because RLS only lets an actor write its own swipe.
+export async function loginBot(
+  url: string,
+  key: string,
+  secret: string,
+  email: string,
+  role: Role,
+): Promise<Bot> {
+  return login(url, key, email, botPassword(secret, email), role);
 }
 
 export async function signUpOrLogin(

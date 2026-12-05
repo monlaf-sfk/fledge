@@ -18,6 +18,7 @@ type InvestorLike = {
   stages: string[];
   geographies: string[];
   ticket_min_usd: number;
+  ticket_max_usd: number;
 };
 
 function geoCovers(investorGeo: string, startupGeo: string): boolean {
@@ -45,5 +46,38 @@ export function fitScore(startup: StartupLike, investor: InvestorLike): number {
     score += 10;
   if (investor.ticket_min_usd <= startup.funding_target_usd) score += 15;
 
+  return score;
+}
+
+// Founder ↔ founder networking fit, mirroring founderFit in src/lib/scoring.ts.
+export function founderFit(a: StartupLike, b: StartupLike): number {
+  let score = 0;
+  if (a.industry.toLowerCase() === b.industry.toLowerCase()) score += 35;
+  if (a.stage === b.stage) score += 30;
+  if (a.geography.toLowerCase() === b.geography.toLowerCase()) score += 20;
+  return score;
+}
+
+// Investor ↔ investor networking fit, mirroring investorFit in src/lib/scoring.ts.
+export function investorFit(a: InvestorLike, b: InvestorLike): number {
+  let score = 0;
+  if (
+    a.industries.some((x) =>
+      b.industries.some((y) => x.toLowerCase() === y.toLowerCase()),
+    )
+  )
+    score += 35;
+  if (a.stages.some((s) => b.stages.includes(s))) score += 30;
+  if (
+    a.geographies.some((g) =>
+      b.geographies.some((h) => geoCovers(g, h) || geoCovers(h, g)),
+    )
+  )
+    score += 20;
+  if (
+    a.ticket_min_usd <= b.ticket_max_usd &&
+    b.ticket_min_usd <= a.ticket_max_usd
+  )
+    score += 15;
   return score;
 }

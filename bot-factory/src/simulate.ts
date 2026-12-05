@@ -46,20 +46,53 @@ export async function swipeCard(
   });
 }
 
+export type MatchLookup =
+  | { kind: "founder_investor"; startupId: string; investorId: string }
+  | { kind: "founder_founder"; a: string; b: string }
+  | { kind: "investor_investor"; a: string; b: string };
+
+export type MatchRef = {
+  id: string;
+  kind: string;
+  is_demo: boolean;
+  created_at: string;
+};
+
 // The trigger creates the match on the second Interested swipe, so both sessions
-// can read it back and continue with messages.
+// can read it back and continue with messages. Same-role pairs are stored in
+// canonical id order by the trigger, so look them up that way.
 export async function findMatch(
   bot: Bot,
-  startupId: string,
-  investorId: string,
-): Promise<string | null> {
-  const { data } = await bot.client
+  lookup: MatchLookup,
+): Promise<MatchRef | null> {
+  let query = bot.client
     .from("matches")
-    .select("id")
-    .eq("startup_id", startupId)
-    .eq("investor_id", investorId)
-    .maybeSingle();
-  return data?.id ?? null;
+    .select("id, kind, is_demo, created_at");
+  if (lookup.kind === "founder_investor") {
+    query = query
+      .eq("startup_id", lookup.startupId)
+      .eq("investor_id", lookup.investorId);
+  } else {
+    const [a, b] = [lookup.a, lookup.b].sort();
+    const prefix = lookup.kind === "founder_founder" ? "founder" : "investor";
+    query = query.eq(`${prefix}_a_id`, a).eq(`${prefix}_b_id`, b);
+  }
+  const { data } = await query.maybeSingle();
+  return (data as MatchRef | null) ?? null;
+}
+
+// The database trigger already wrote match_created to events. Only mirror the
+// PostHog capture, and only when this swipe actually created a fresh match.
+export async function mirrorMatch(
+  tracker: Tracker,
+  match: MatchRef,
+): Promise<void> {
+  if (Date.now() - new Date(match.created_at).getTime() >= 15_000) return;
+  await tracker.capture("match_created", {
+    match_id: match.id,
+    is_demo: match.is_demo,
+    kind: match.kind,
+  });
 }
 
 export async function sendMessage(

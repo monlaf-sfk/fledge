@@ -91,6 +91,26 @@ function pitchFor(project: ProjectRow): string {
   return pitch;
 }
 
+// nFactorial rows carry the logo from the projects page. Rows from the other
+// datasets usually do not, so derive an icon from the site: a GitHub owner's
+// avatar or the site's favicon. This keeps every bot card from looking empty.
+function logoFor(project: ProjectRow): string {
+  if (project.logo) return project.logo;
+  const url = project.website || project.demo || project.github;
+  if (!url) return "";
+  try {
+    const parsed = new URL(url);
+    const host = parsed.hostname.replace(/^www\./, "");
+    if (host === "github.com") {
+      const owner = parsed.pathname.split("/").filter(Boolean)[0];
+      if (owner) return `https://github.com/${owner}.png?size=128`;
+    }
+    return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=128`;
+  } catch {
+    return "";
+  }
+}
+
 export function startupFromProject(
   project: ProjectRow,
   contactEmail: string,
@@ -112,7 +132,7 @@ export function startupFromProject(
       funding_target_usd: fundingFor(stage, seed),
       team_size: teamSizeFor(seed),
       looking_for: lookingFor(stage),
-      logo_url: project.logo ?? "",
+      logo_url: logoFor(project),
     },
     private: {
       founder_name: shorten(project.author || project.name, 80),

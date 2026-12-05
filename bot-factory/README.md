@@ -13,16 +13,24 @@ bypasses row-level security.
 
 1. Logs in (or creates) the `orchestrator@<domain>` investor bot.
 2. Reads the public card tables to see which projects are already seeded.
-3. Creates `BOT_DAILY_COUNT` founder bots, each with a startup card built from the dataset.
-4. Simulates browsing: `card_viewed` for a few investor cards.
-5. Swipes: the founder presses Interested on the orchestrator, the orchestrator presses
-   Interested on the new startup. The database trigger creates the match.
-6. Sends two messages in that match.
-7. Creates an investor bot when the founder/investor ratio drops below 3:1.
-8. Casts one Startup Battle vote.
+3. Creates an investor bot when the founder/investor ratio drops below 3:1.
+4. Creates `BOT_DAILY_COUNT` founder bots, each with a startup card built from the dataset.
+5. Simulates browsing: `card_viewed` for a few investor and founder cards.
+6. Founder ↔ investor: the founder and the orchestrator press Interested on each other;
+   the database trigger creates the match.
+7. Founder ↔ founder: the new founder and an earlier bot founder press Interested on each
+   other's cards.
+8. Investor ↔ investor: the orchestrator and a fresh investor press Interested on each
+   other.
+9. One-sided likes: an investor likes the new startup and a founder likes the fresh
+   investor, without a reciprocal swipe. This fills the `/likes` page.
+10. Sends two messages in every match.
+11. Casts one Startup Battle vote.
 
-Every step writes to `events` **and** to PostHog with the same event names and person
-properties the web app uses (`src/lib/track.ts`).
+All events go to `events` **and** to PostHog with the same names and person properties the
+web app uses (`src/lib/track.ts`). The one exception is `match_created`: the database
+trigger already inserts the `events` row, so the factory mirrors that event to PostHog
+without inserting a duplicate.
 
 ## Datasets
 
@@ -51,11 +59,20 @@ Both use the same shape:
 `extract` downloads the public projects page, finds the JS bundle that holds the project
 array, and writes a snapshot. Nothing is scraped at runtime.
 
+nFactorial rows keep the logo published on the projects page. Rows with an empty `logo`
+get an icon derived from their website at seed time: the GitHub owner avatar for GitHub
+links, otherwise the site favicon. The icon URL is stored in `startups.logo_url`.
+
 **Peerlist is not scraped.** `peerlist.io/startups` returns `403` to automated requests.
 If you have a Peerlist list, export it into `data/real-startups.json` in the shape above;
 the seeder picks it up with no code changes. Do not put credentials in this repo.
 
 ## Setup
+
+Apply every migration in `supabase/migrations` in order before the first run. The factory
+depends on `0011_fix_swipe_matching.sql` (reciprocal matches only), `0012_fix_signup_role.sql`
+(role on sign-up), `0013_likes_page.sql` (incoming likes), `0014_networking_matches.sql`
+(founder ↔ founder and investor ↔ investor matches) and `0015_battle_live_likes.sql`.
 
 ```bash
 cd bot-factory

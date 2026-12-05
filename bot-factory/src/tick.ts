@@ -1,9 +1,9 @@
 import nfactorialData from "../data/nfactorial-2025.json";
 import realData from "../data/real-startups.json";
-import { signUpOrLogin, type Bot } from "./bot";
+import { loginBot, signUpOrLogin, type Bot } from "./bot";
 import { createPosthog, createTracker, type Tracker } from "./events";
 import type { Config } from "./env";
-import { fitScore } from "./fit";
+import { fitScore, founderFit, investorFit } from "./fit";
 import { pick, slug } from "./hash";
 import { ensureInvestorCard, ensureStartupCard } from "./onboard";
 import {
@@ -16,6 +16,7 @@ import {
   castVote,
   ensureBattle,
   findMatch,
+  mirrorMatch,
   recordView,
   sendMessage,
   swipeCard,
@@ -39,11 +40,12 @@ type InvestorRow = {
   stages: string[];
   geographies: string[];
   ticket_min_usd: number;
+  ticket_max_usd: number;
 };
 
 type InvestorLike = Pick<
   InvestorRow,
-  "industries" | "stages" | "geographies" | "ticket_min_usd"
+  "industries" | "stages" | "geographies" | "ticket_min_usd" | "ticket_max_usd"
 >;
 
 export type TickResult = {
@@ -52,8 +54,10 @@ export type TickResult = {
   founders: { name: string; startupId: string; matchIds: string[] }[];
   investors: { displayName: string; cardId: string }[];
   matches: number;
+  likes: number;
   messages: number;
   errors: string[];
+  warnings: string[];
 };
 
 const FOUNDER_LINES = [
@@ -66,6 +70,18 @@ const INVESTOR_LINES = [
   "Saw your card in the feed — the wedge looks sharp. Open to a 20-minute call?",
   "What does the next milestone look like, and what would it take to hit it?",
   "Happy to make a few intros once I understand the traction better.",
+];
+
+const PEER_FOUNDER_LINES = [
+  "Fellow founder here — your wedge overlaps with a problem we hit. Want to compare notes?",
+  "We are in the same space. Open to swapping learnings on distribution?",
+  "Saw your card in the peer feed. Would be good to compare go-to-market notes.",
+];
+
+const PEER_INVESTOR_LINES = [
+  "Good to meet another fund in the region. Happy to compare deal flow.",
+  "We look at similar stages — open to sharing notes on the current pipeline?",
+  "Useful to know who else is active here. Want to keep each other in the loop?",
 ];
 
 function errorText(error: unknown): string {
@@ -83,11 +99,41 @@ function investorLike(row: InvestorRow | undefined): InvestorLike {
     stages: ORCHESTRATOR.card.stages,
     geographies: ORCHESTRATOR.card.geographies,
     ticket_min_usd: ORCHESTRATOR.card.ticket_min_usd,
+    ticket_max_usd: ORCHESTRATOR.card.ticket_max_usd,
   };
 }
 
 function projectEmail(project: ProjectRow, domain: string): string {
   return `bot-${slug(project.id)}@${domain}`;
+}
+
+function normalizeName(name: string): string {
+  return name.trim().toLowerCase();
+}
+
+// Existing investor cards are bot personas created by an earlier run. The display
+// name is derived deterministically from the index, so it is enough to recover the
+// account email without storing any credentials.
+async function investorBotFor(
+  config: Config,
+  row: InvestorRow,
+): Promise<Bot | null> {
+  for (let index = 1; index <= 40; index += 1) {
+    if (investorFromIndex(index).card.display_name !== row.display_name)
+      continue;
+    try {
+      return await loginBot(
+        config.supabaseUrl,
+        config.supabaseAnonKey,
+        config.passwordSecret,
+        `inv-${index}@${config.emailDomain}`,
+        "investor",
+      );
+    } catch {
+      // A real investor can share a persona name. Keep looking for a bot account.
+    }
+  }
+  return null;
 }
 
 export async function runTick(
@@ -107,8 +153,10 @@ export async function runTick(
       founders: [],
       investors: [],
       matches: 0,
+      likes: 0,
       messages: 0,
       errors: [],
+      warnings: [],
     };
   }
 
@@ -120,8 +168,10 @@ export async function runTick(
     founders: [],
     investors: [],
     matches: 0,
+    likes: 0,
     messages: 0,
     errors: [],
+    warnings: [],
   };
 
   const signUp = (email: string, name: string, role: "founder" | "investor") =>
@@ -161,7 +211,7 @@ export async function runTick(
     orchestrator.client
       .from("investor_profiles")
       .select(
-        "id, owner_id, display_name, industries, stages, geographies, ticket_min_usd",
+        "id, owner_id, display_name, industries, stages, geographies, ticket_min_usd, ticket_max_usd",
       ),
   ]);
   if (startupRes.error)
@@ -171,13 +221,19 @@ export async function runTick(
 
   const startups = (startupRes.data ?? []) as StartupRow[];
   const investors = (investorRes.data ?? []) as InvestorRow[];
-  const knownNames = new Set(
-    startups.map((row) => row.name.trim().toLowerCase()),
-  );
+  const knownNames = new Set(startups.map((row) => normalizeName(row.name)));
   const pending = founders.filter(
-    (project) => !knownNames.has(project.name.trim().toLowerCase()),
+    (project) => !knownNames.has(normalizeName(project.name)),
   );
   result.planned = pending.slice(0, limit).map((project) => project.name);
+
+  // Peer matching needs to log in as a founder created from a dataset row, so keep
+  // the dataset row indexed by the card name the seeder produced.
+  const projectsByName = new Map<string, ProjectRow>();
+  for (const project of founders) {
+    projectsByName.set(normalizeName(project.name), project);
+  }
+  const createdFounders = new Map<string, { bot: Bot; tracker: Tracker }>();
 
   // Keep roughly one investor per three founders so the feed has both sides.
   let newInvestor: { bot: Bot; tracker: Tracker; cardId: string } | null = null;
@@ -213,6 +269,7 @@ export async function runTick(
         stages: draft.card.stages,
         geographies: draft.card.geographies,
         ticket_min_usd: draft.card.ticket_min_usd,
+        ticket_max_usd: draft.card.ticket_max_usd,
       });
       result.investors.push({ displayName: draft.card.display_name, cardId });
     } catch (error) {
@@ -228,6 +285,68 @@ export async function runTick(
     (row) => row.id === orchestratorCardId,
   );
   const orchestratorLike = investorLike(orchestratorRow);
+
+  // Investor ↔ investor networking: the orchestrator and the fresh investor match
+  // with each other, so the peer feed and chat have a same-role conversation.
+  if (newInvestor) {
+    try {
+      const newRow = investors.find((row) => row.id === newInvestor?.cardId);
+      if (newRow) {
+        const newLike = investorLike(newRow);
+        const seed = newInvestor.cardId.length + orchestratorCardId.length;
+        await recordView(
+          orchestratorTracker,
+          { kind: "investor", id: newInvestor.cardId },
+          investorFit(orchestratorLike, newLike),
+          0,
+        );
+        await swipeCard(
+          orchestrator,
+          orchestratorTracker,
+          { kind: "investor", id: newInvestor.cardId },
+          "interested",
+          investorFit(orchestratorLike, newLike),
+        );
+        await recordView(
+          newInvestor.tracker,
+          { kind: "investor", id: orchestratorCardId },
+          investorFit(newLike, orchestratorLike),
+          0,
+        );
+        await swipeCard(
+          newInvestor.bot,
+          newInvestor.tracker,
+          { kind: "investor", id: orchestratorCardId },
+          "interested",
+          investorFit(newLike, orchestratorLike),
+        );
+        const peerMatch = await findMatch(newInvestor.bot, {
+          kind: "investor_investor",
+          a: newInvestor.cardId,
+          b: orchestratorCardId,
+        });
+        if (peerMatch) {
+          result.matches += 1;
+          await sendMessage(
+            orchestrator,
+            orchestratorTracker,
+            peerMatch.id,
+            pick(INVESTOR_LINES, seed),
+          );
+          await sendMessage(
+            newInvestor.bot,
+            newInvestor.tracker,
+            peerMatch.id,
+            pick(PEER_INVESTOR_LINES, seed),
+          );
+          result.messages += 2;
+          await mirrorMatch(newInvestor.tracker, peerMatch);
+        }
+      }
+    } catch (error) {
+      result.warnings.push(`investor peer match: ${errorText(error)}`);
+    }
+  }
 
   for (const project of pending.slice(0, limit)) {
     try {
@@ -262,9 +381,39 @@ export async function runTick(
       const seed = draft.card.name.length + startupId.length;
       const matchIds: string[] = [];
 
+      // Pick the one-sided liker before the founder's own swipes. The founder must
+      // not swipe this investor at all, or the like would stop being one-sided.
+      let liker: { bot: Bot; tracker: Tracker; row: InvestorRow } | null = null;
+      if (newInvestor) {
+        const row = investors.find((item) => item.id === newInvestor?.cardId);
+        if (row)
+          liker = { bot: newInvestor.bot, tracker: newInvestor.tracker, row };
+      } else {
+        const candidates = investors.filter(
+          (row) => row.id !== orchestratorCardId && row.owner_id !== null,
+        );
+        for (const row of candidates) {
+          const likerBot = await investorBotFor(config, row);
+          if (!likerBot) continue;
+          liker = {
+            bot: likerBot,
+            tracker: createTracker(
+              likerBot.client,
+              likerBot.userId,
+              "investor",
+              posthog,
+            ),
+            row,
+          };
+          break;
+        }
+      }
+
       // The founder browses a few investor cards, always including the orchestrator
       // so the reciprocal swipe below is guaranteed to produce a match.
-      const others = investors.filter((row) => row.id !== orchestratorCardId);
+      const others = investors.filter(
+        (row) => row.id !== orchestratorCardId && row.id !== liker?.row.id,
+      );
       const viewed = others.slice(0, 3);
       let position = 0;
       for (const row of viewed) {
@@ -291,35 +440,6 @@ export async function runTick(
         fitScore(ownCard, orchestratorLike),
       );
 
-      if (newInvestor) {
-        const row = investors.find((item) => item.id === newInvestor?.cardId);
-        await recordView(
-          tracker,
-          { kind: "investor", id: newInvestor.cardId },
-          fitScore(ownCard, investorLike(row)),
-          1,
-        );
-        await swipeCard(
-          bot,
-          tracker,
-          { kind: "investor", id: newInvestor.cardId },
-          "interested",
-          fitScore(ownCard, investorLike(row)),
-        );
-      }
-
-      const passed = others.find((row) => row.id !== newInvestor?.cardId);
-      if (passed) {
-        const action = pick(["pass", "save"] as const, seed);
-        await swipeCard(
-          bot,
-          tracker,
-          { kind: "investor", id: passed.id },
-          action,
-          fitScore(ownCard, passed),
-        );
-      }
-
       // The investor side swipes the new startup: the second Interested swipe
       // creates the match inside the database trigger.
       await recordView(
@@ -336,66 +456,184 @@ export async function runTick(
         fitScore(ownCard, orchestratorLike),
       );
 
-      const withOrchestrator = await findMatch(
-        orchestrator,
+      const withOrchestrator = await findMatch(orchestrator, {
+        kind: "founder_investor",
         startupId,
-        orchestratorCardId,
-      );
+        investorId: orchestratorCardId,
+      });
       if (withOrchestrator) {
-        matchIds.push(withOrchestrator);
+        matchIds.push(withOrchestrator.id);
         await sendMessage(
           bot,
           tracker,
-          withOrchestrator,
+          withOrchestrator.id,
           pick(FOUNDER_LINES, seed),
         );
         await sendMessage(
           orchestrator,
           orchestratorTracker,
-          withOrchestrator,
+          withOrchestrator.id,
           pick(INVESTOR_LINES, seed),
         );
         result.messages += 2;
+        await mirrorMatch(orchestratorTracker, withOrchestrator);
       }
 
-      if (newInvestor) {
-        const row = investors.find((item) => item.id === newInvestor?.cardId);
-        const like = investorLike(row);
+      // Founder ↔ founder networking: log in as an earlier bot founder and let it
+      // reciprocate the Interested swipe. Only dataset-backed cards have a known
+      // bot email, so real user cards are never touched.
+      let peer: { bot: Bot; tracker: Tracker; row: StartupRow } | null = null;
+      const peerCandidates = startups.filter(
+        (row) =>
+          row.id !== startupId &&
+          row.owner_id !== null &&
+          row.owner_id !== bot.userId &&
+          projectsByName.has(normalizeName(row.name)),
+      );
+      if (peerCandidates.length > 0) {
+        const peerRow = pick(peerCandidates, seed);
+        const peerProject = projectsByName.get(normalizeName(peerRow.name));
+        if (peerProject) {
+          try {
+            const reused = createdFounders.get(peerRow.id);
+            const peerBot =
+              reused?.bot ??
+              (await loginBot(
+                supabaseUrl,
+                supabaseAnonKey,
+                passwordSecret,
+                projectEmail(peerProject, emailDomain),
+                "founder",
+              ));
+            const peerTracker =
+              reused?.tracker ??
+              createTracker(peerBot.client, peerBot.userId, "founder", posthog);
+
+            await recordView(
+              tracker,
+              { kind: "startup", id: peerRow.id },
+              founderFit(ownCard, peerRow),
+              position + 1,
+            );
+            await swipeCard(
+              bot,
+              tracker,
+              { kind: "startup", id: peerRow.id },
+              "interested",
+              founderFit(ownCard, peerRow),
+            );
+            await recordView(
+              peerTracker,
+              { kind: "startup", id: startupId },
+              founderFit(peerRow, ownCard),
+              0,
+            );
+            await swipeCard(
+              peerBot,
+              peerTracker,
+              { kind: "startup", id: startupId },
+              "interested",
+              founderFit(peerRow, ownCard),
+            );
+
+            const peerMatch = await findMatch(peerBot, {
+              kind: "founder_founder",
+              a: startupId,
+              b: peerRow.id,
+            });
+            if (peerMatch && !matchIds.includes(peerMatch.id)) {
+              matchIds.push(peerMatch.id);
+              await sendMessage(
+                bot,
+                tracker,
+                peerMatch.id,
+                pick(FOUNDER_LINES, seed + 1),
+              );
+              await sendMessage(
+                peerBot,
+                peerTracker,
+                peerMatch.id,
+                pick(PEER_FOUNDER_LINES, seed),
+              );
+              result.messages += 2;
+              await mirrorMatch(peerTracker, peerMatch);
+            }
+            peer = { bot: peerBot, tracker: peerTracker, row: peerRow };
+          } catch (error) {
+            result.warnings.push(
+              `peer match ${peerRow.name}: ${errorText(error)}`,
+            );
+          }
+        }
+      }
+
+      // One-sided incoming like: the investor likes the new startup, but the founder
+      // never swipes back. This is what fills the founder's Likes page.
+      if (liker) {
+        const score = fitScore(ownCard, liker.row);
         await recordView(
-          newInvestor.tracker,
+          liker.tracker,
           { kind: "startup", id: startupId },
-          fitScore(ownCard, like),
+          score,
           0,
         );
         await swipeCard(
-          newInvestor.bot,
-          newInvestor.tracker,
+          liker.bot,
+          liker.tracker,
           { kind: "startup", id: startupId },
           "interested",
-          fitScore(ownCard, like),
+          score,
         );
-        const withNew = await findMatch(
-          newInvestor.bot,
-          startupId,
-          newInvestor.cardId,
-        );
-        if (withNew && !matchIds.includes(withNew)) {
-          matchIds.push(withNew);
-          await sendMessage(
-            bot,
-            tracker,
-            withNew,
-            pick(FOUNDER_LINES, seed + 1),
+        result.likes += 1;
+      }
+
+      // The peer founder likes the fresh investor one-sided, filling the investor's
+      // Likes page without turning it into a match.
+      if (peer && newInvestor) {
+        const newRow = investors.find((row) => row.id === newInvestor?.cardId);
+        if (newRow) {
+          const score = fitScore(peer.row, newRow);
+          await recordView(
+            peer.tracker,
+            { kind: "investor", id: newRow.id },
+            score,
+            1,
           );
-          await sendMessage(
-            newInvestor.bot,
-            newInvestor.tracker,
-            withNew,
-            pick(INVESTOR_LINES, seed + 1),
+          await swipeCard(
+            peer.bot,
+            peer.tracker,
+            { kind: "investor", id: newRow.id },
+            "interested",
+            score,
           );
-          result.messages += 2;
+          result.likes += 1;
         }
       }
+
+      // One more action for the mix. `others` already excludes the liker, so this
+      // pass/save cannot hide the incoming like on the Likes page.
+      if (others.length > 0) {
+        const row = pick(others, seed);
+        const action = pick(["pass", "save"] as const, seed);
+        await swipeCard(
+          bot,
+          tracker,
+          { kind: "investor", id: row.id },
+          action,
+          fitScore(ownCard, row),
+        );
+      }
+
+      startups.push({
+        id: startupId,
+        owner_id: bot.userId,
+        name: draft.card.name,
+        industry: draft.card.industry,
+        stage: draft.card.stage,
+        geography: draft.card.geography,
+        funding_target_usd: draft.card.funding_target_usd,
+      });
+      createdFounders.set(startupId, { bot, tracker });
 
       result.matches += matchIds.length;
       result.founders.push({ name: draft.card.name, startupId, matchIds });
