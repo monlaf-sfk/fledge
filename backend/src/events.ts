@@ -12,7 +12,11 @@ export type EventName =
   | "match_created";
 
 export type Tracker = {
+  // Writes to the events table and to PostHog, like the app's track().
   track(name: EventName, props?: Record<string, unknown>): Promise<void>;
+  // PostHog only. Used for match_created, which the database trigger already writes
+  // to events; inserting it again would duplicate the funnel row.
+  capture(name: EventName, props?: Record<string, unknown>): Promise<void>;
 };
 
 export function createPosthog(key: string, host: string): PostHog | null {
@@ -22,6 +26,25 @@ export function createPosthog(key: string, host: string): PostHog | null {
 
 // Writes the same event to the app's events table and to PostHog, mirroring
 // src/lib/track.ts: the profile fields ride on every event as person properties.
+function capturePosthog(
+  posthog: PostHog | null,
+  userId: string,
+  role: Role,
+  name: EventName,
+  props: Record<string, unknown>,
+): void {
+  if (!posthog) return;
+  try {
+    posthog.capture({
+      distinctId: userId,
+      event: name,
+      properties: { ...props, $set: { role, is_test: false } },
+    });
+  } catch (error) {
+    console.error(`posthog capture failed (${name})`, error);
+  }
+}
+
 export function createTracker(
   client: SupabaseClient,
   userId: string,
@@ -36,16 +59,10 @@ export function createTracker(
       if (error)
         console.error(`events insert failed (${name}): ${error.message}`);
 
-      if (!posthog) return;
-      try {
-        posthog.capture({
-          distinctId: userId,
-          event: name,
-          properties: { ...props, $set: { role, is_test: false } },
-        });
-      } catch (error) {
-        console.error(`posthog capture failed (${name})`, error);
-      }
+      capturePosthog(posthog, userId, role, name, props);
+    },
+    async capture(name, props = {}) {
+      capturePosthog(posthog, userId, role, name, props);
     },
   };
 }
