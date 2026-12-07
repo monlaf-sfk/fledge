@@ -7,8 +7,13 @@ import { ArrowRight, Heart, X } from "lucide-react";
 import { pollNewMatches, type NewMatch } from "@/app/(app)/matches/notify-actions";
 import { useI18n } from "@/lib/i18n/client";
 
-const SINCE_KEY = "fledge_match_since";
-const SEEN_KEY = "fledge_match_seen";
+// Per-account keys: two accounts tested in one browser must not share "already seen" state,
+// or the second user never gets the notification for a match the first one created.
+let currentUser = "anon";
+const sinceKey = () => `fledge_match_since_${currentUser}`;
+const seenKey = () => `fledge_match_seen_${currentUser}`;
+// First visit on this device: still notify about a match made in the last day.
+const FIRST_LOOKBACK_MS = 24 * 60 * 60 * 1000;
 const POLL_MS = 15_000;
 // A match this fresh was probably created by this user's own swipe; the swipe UI
 // shows its own pop-up and marks it seen, so give it a moment before notifying.
@@ -16,7 +21,7 @@ const GRACE_MS = 4_000;
 
 function readSeen(): string[] {
   try {
-    return JSON.parse(localStorage.getItem(SEEN_KEY) ?? "[]") as string[];
+    return JSON.parse(localStorage.getItem(seenKey()) ?? "[]") as string[];
   } catch {
     return [];
   }
@@ -26,11 +31,12 @@ function readSeen(): string[] {
 export function markMatchSeen(id: string) {
   try {
     const seen = readSeen().filter((s) => s !== id);
-    localStorage.setItem(SEEN_KEY, JSON.stringify([...seen, id].slice(-50)));
+    localStorage.setItem(seenKey(), JSON.stringify([...seen, id].slice(-50)));
   } catch {}
 }
 
-export function MatchNotifier() {
+export function MatchNotifier({ userId }: { userId: string }) {
+  currentUser = userId;
   const { d } = useI18n();
   const pathname = usePathname();
   const [match, setMatch] = useState<NewMatch | null>(null);
@@ -42,20 +48,17 @@ export function MatchNotifier() {
     try {
       let since: string | null = null;
       try {
-        since = localStorage.getItem(SINCE_KEY);
+        since = localStorage.getItem(sinceKey());
       } catch {}
+      if (!since) since = new Date(Date.now() - FIRST_LOOKBACK_MS).toISOString();
       const res = await pollNewMatches(since);
-      if (!since) {
-        localStorage.setItem(SINCE_KEY, res.now);
-        return;
-      }
 
       const cutoff = new Date(res.now).getTime() - GRACE_MS;
       const seen = new Set(readSeen());
       let latest: NewMatch | null = null;
       for (const m of res.matches) {
         if (new Date(m.createdAt).getTime() > cutoff) break;
-        localStorage.setItem(SINCE_KEY, m.createdAt);
+        localStorage.setItem(sinceKey(), m.createdAt);
         if (seen.has(m.id)) continue;
         markMatchSeen(m.id);
         latest = m;
@@ -70,7 +73,7 @@ export function MatchNotifier() {
 
   useEffect(() => {
     void poll();
-  }, [poll, pathname]);
+  }, [poll, pathname, userId]);
 
   useEffect(() => {
     const id = setInterval(() => {

@@ -38,7 +38,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </div>
         )}
       </header>
-      {ownCardId && <MatchNotifier />}
+      {ownCardId && <MatchNotifier userId={userId} />}
       {children}
     </div>
   );

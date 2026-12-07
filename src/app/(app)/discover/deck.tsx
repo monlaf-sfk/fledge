@@ -17,6 +17,7 @@ import { markMatchSeen } from "@/components/match-notifier";
 import type { FeedBundle, FeedItem, FeedMode } from "@/lib/feed";
 import { useI18n } from "@/lib/i18n/client";
 import { swipe, trackCardView, type SwipeAction } from "./actions";
+import { clearOnboardingDrafts } from "@/lib/onboarding-draft";
 
 const EXIT: Record<SwipeAction, string> = {
   pass: "-translate-x-[120%] -rotate-12 opacity-0",
@@ -63,6 +64,9 @@ export function Deck({ feeds, initialMode }: { feeds: FeedBundle; initialMode: F
   const [, startTransition] = useTransition();
 
   // First-visit hint; hidden for good after "Got it" or the first swipe.
+  // Reaching the feed means registration is done: drop the onboarding drafts.
+  useEffect(() => clearOnboardingDrafts(), []);
+
   useEffect(() => {
     try {
       if (!localStorage.getItem(HINT_KEY)) setHint(true);
