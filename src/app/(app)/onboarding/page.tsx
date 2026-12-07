@@ -37,7 +37,7 @@ export default async function OnboardingPage() {
   if (!editing) {
     return (
       <main className="mx-auto max-w-6xl px-5 pb-24 pt-10">
-        <OnboardingWizard role={role} firstName={fullName.split(" ")[0]} userId={userId} />
+        <OnboardingWizard role={role} firstName={fullName.split(" ")[0]} userId={userId} email={email} />
       </main>
     );
   }

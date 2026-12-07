@@ -30,8 +30,8 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
   const count = (a: string) => (swipes ?? []).filter((s) => s.action === a).length;
 
   const stats = [
-    { label: d.account.statRight, value: count("interested"), note: d.account.statRightNote.replace("{other}", other), href: "/discover" },
-    { label: d.account.statLeft, value: count("pass"), note: d.account.statLeftNote.replace("{other}", other), href: "/discover" },
+    { label: d.account.statRight, value: count("interested"), note: d.account.statRightNote.replace("{other}", other), href: "/swipes?direction=interested" },
+    { label: d.account.statLeft, value: count("pass"), note: d.account.statLeftNote.replace("{other}", other), href: "/swipes?direction=pass" },
     { label: d.account.statSaved, value: count("save"), note: d.account.statSavedNote, href: "/saved" },
     { label: d.account.statMatches, value: matchCount ?? 0, note: d.account.statMatchesNote, href: "/matches" },
   ];

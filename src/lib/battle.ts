@@ -40,7 +40,6 @@ function normalizeBattle(row: unknown): DailyBattle | null {
         position: Number(candidate.position),
         likes_count: Number(candidate.likes_count ?? 0),
         vote_count: Number(candidate.vote_count ?? 0),
-        total_likes: Number(candidate.likes_count ?? 0),
       }))
       .sort((a, b) => a.position - b.position),
   };
@@ -57,30 +56,15 @@ function normalizeWinner(row: WeeklyWinner): WeeklyWinner {
 function withBadges(
   battle: DailyBattle | null,
   badges: Map<string, StartupBadges>,
-  likes: Map<string, number>,
 ) {
   if (!battle) return null;
   return {
     ...battle,
     candidates: battle.candidates.map((candidate) => ({
       ...candidate,
-      total_likes: likes.get(candidate.startup.id) ?? candidate.total_likes,
       startup: attachStartupBadges(candidate.startup, badges),
     })),
   };
-}
-
-// Live right-swipe totals. Falls back to an empty map (snapshot counts) if the RPC is missing.
-async function loadLikeCounts(supabase: Session["supabase"], ids: string[]) {
-  const likes = new Map<string, number>();
-  if (ids.length === 0) return likes;
-  const { data } = await supabase.rpc("startup_like_counts", { p_ids: ids });
-  for (const row of (data ?? []) as { startup_id: string; likes: number }[]) {
-    likes.set(row.startup_id, Number(row.likes ?? 0));
-  }
-  // Startups with no likes are absent from the result; report them as zero.
-  if (data) for (const id of ids) if (!likes.has(id)) likes.set(id, 0);
-  return likes;
 }
 
 // Runs the idempotent daily tick, then loads everything the battle page needs.
@@ -144,7 +128,6 @@ export async function loadBattlePage(session: Session): Promise<BattlePageData> 
       daily_wins: Number(standing.daily_wins ?? 0),
       total_votes: Number(standing.total_votes ?? 0),
       battles_played: Number(standing.battles_played ?? 0),
-      total_likes: 0,
     }));
 
   const winners = ((winnersRes.data ?? []) as unknown as WeeklyWinner[]).map(normalizeWinner);
@@ -153,10 +136,7 @@ export async function loadBattlePage(session: Session): Promise<BattlePageData> 
   for (const candidate of battle?.candidates ?? []) ids.add(candidate.startup.id);
   for (const candidate of latestResult?.candidates ?? []) ids.add(candidate.startup.id);
   for (const standing of standings) ids.add(standing.startup.id);
-  const [badges, likes] = await Promise.all([
-    loadStartupBadges(supabase, [...ids]),
-    loadLikeCounts(supabase, [...ids]),
-  ]);
+  const badges = await loadStartupBadges(supabase, [...ids]);
 
   let myVoteStartupId: string | null = null;
   if (battle) {
@@ -172,13 +152,12 @@ export async function loadBattlePage(session: Session): Promise<BattlePageData> 
   return {
     today: battle?.battle_date ?? today,
     weekStart: battle ? utcWeekStart(battle.battle_date) : weekStart,
-    battle: withBadges(battle, badges, likes),
-    latestResult: withBadges(latestResult, badges, likes),
+    battle: withBadges(battle, badges),
+    latestResult: withBadges(latestResult, badges),
     myVoteStartupId,
     myStartupId: role === "founder" ? ownCardId : null,
     standings: standings.map((standing) => ({
       ...standing,
-      total_likes: likes.get(standing.startup.id) ?? 0,
       startup: attachStartupBadges(standing.startup, badges),
     })),
     winners,

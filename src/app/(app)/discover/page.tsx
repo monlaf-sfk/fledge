@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ArrowRight, Heart, Star, X } from "lucide-react";
+import { Heart, Star, X } from "lucide-react";
 import { loadFeeds, type FeedMode } from "@/lib/feed";
 import { requireOnboarded } from "@/lib/session";
 import { getDictionary } from "@/lib/i18n/server";
@@ -39,16 +39,6 @@ export default async function DiscoverPage() {
             {d.discover.interestedExplain.replace("{key}", "")} <Heart className="inline size-3 align-[-2px]" aria-hidden />.
           </li>
         </ul>
-        <a
-          href="/onboarding"
-          className="mt-8 block max-w-sm rounded-2xl border border-dashed border-signal/50 bg-signal/5 p-4 text-sm transition hover:bg-signal/10"
-        >
-          <b>{session.role === "founder" ? d.discover.addContactsFounder : d.discover.addContactsInvestor}</b>
-          <span className="flex items-center gap-1 text-ink-soft">
-            {d.discover.addContactsHint}
-            <ArrowRight className="size-3" aria-hidden />
-          </span>
-        </a>
       </aside>
       <section>
         <Deck feeds={feeds} initialMode={initialMode} />

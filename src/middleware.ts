@@ -13,6 +13,8 @@ export const config = {
     "/onboarding/:path*",
     "/discover/:path*",
     "/saved/:path*",
+    "/swipes/:path*",
+    "/likes/:path*",
     "/matches/:path*",
     "/battle/:path*",
     "/insights/:path*",
