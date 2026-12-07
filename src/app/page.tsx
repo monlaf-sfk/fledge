@@ -686,7 +686,7 @@ export default async function Home() {
                 <div data-reveal="scale" className={`h-full w-full rounded-full border text-center ${r.cls}`} style={{ "--d": r.d } as Vars}>
                   <span className="relative block" style={{ top: r.top }}>
                     <span className="block font-mono text-[10px] uppercase tracking-[0.2em] opacity-70">{r.label}</span>
-                    <span className="font-display text-2xl">{r.value}</span>
+                    <span className="block font-display text-lg leading-none sm:text-2xl sm:leading-tight">{r.value}</span>
                   </span>
                 </div>
               </div>
