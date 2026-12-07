@@ -60,6 +60,7 @@ function WeeklyWinnerBanner({
                 .replace("{start}", formatUtcDate(winner.week_start, locale))
                 .replace("{end}", formatUtcDate(winner.week_end, locale))}
             </p>
+            <p className="mt-2 max-w-xl text-xs text-ink/65">{d.battle.weeklyWinnerRule}</p>
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-6 sm:flex-col sm:items-end sm:gap-1">
@@ -177,8 +178,7 @@ function Leaderboard({
                 <div className="min-w-0">
                   <p className="truncate font-medium">{standing.startup.name}</p>
                   <p className="truncate text-xs text-ink-soft">
-                    {industryLabel(d, standing.startup.industry)} · {stageLabel(d, standing.startup.stage)} ·{" "}
-                    <Heart className="inline size-3 align-[-2px] text-signal" aria-hidden /> {standing.total_likes}
+                    {industryLabel(d, standing.startup.industry)} · {stageLabel(d, standing.startup.stage)}
                   </p>
                   {standing.startup.badges && (
                     <div className="mt-1">

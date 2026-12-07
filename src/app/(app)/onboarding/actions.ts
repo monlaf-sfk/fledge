@@ -17,6 +17,7 @@ import { getDictionary } from "@/lib/i18n/server";
 
 export type OnboardingState = { error?: string };
 
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const int = (f: FormData, k: string) => Number.parseInt(str(f, k).replace(/[\s,]/g, ""), 10);
 const oneOf = <T extends string>(list: readonly T[], v: string): v is T => (list as readonly string[]).includes(v);
@@ -136,6 +137,9 @@ export async function saveFounder(_prev: OnboardingState, f: FormData): Promise<
   const deck = cleanUrl(str(f, "deck_url"));
   if (linkedin === null || deck === null) return { error: d.onboarding.errors.invalidLinks };
 
+  const contactEmail = (str(f, "contact_email") || email).slice(0, 200);
+  if (!EMAIL_RE.test(contactEmail)) return { error: d.onboarding.errors.invalidContactEmail };
+
   const { data: saved, error } = await supabase
     .from("startups")
     .upsert(card, { onConflict: "owner_id" })
@@ -148,7 +152,7 @@ export async function saveFounder(_prev: OnboardingState, f: FormData): Promise<
     founder_name: fullName,
     founder_bio: str(f, "founder_bio").slice(0, 600),
     linkedin_url: linkedin,
-    contact_email: (str(f, "contact_email") || email).slice(0, 200),
+    contact_email: contactEmail,
     deck_url: deck,
     detailed_metrics: str(f, "detailed_metrics").slice(0, 600),
   });
@@ -205,6 +209,9 @@ export async function saveInvestor(_prev: OnboardingState, f: FormData): Promise
   const website = cleanUrl(str(f, "website_url"));
   if (linkedin === null || website === null) return { error: d.onboarding.errors.invalidLinksInvestor };
 
+  const contactEmail = (str(f, "contact_email") || email).slice(0, 200);
+  if (!EMAIL_RE.test(contactEmail)) return { error: d.onboarding.errors.invalidContactEmail };
+
   const { data: saved, error } = await supabase
     .from("investor_profiles")
     .upsert(card, { onConflict: "owner_id" })
@@ -214,7 +221,7 @@ export async function saveInvestor(_prev: OnboardingState, f: FormData): Promise
 
   const { error: privErr } = await supabase.from("investor_private").upsert({
     investor_id: saved.id,
-    contact_email: (str(f, "contact_email") || email).slice(0, 200),
+    contact_email: contactEmail,
     linkedin_url: linkedin,
     website_url: website,
   });

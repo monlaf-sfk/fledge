@@ -31,8 +31,16 @@ export function SignupForm({ initialRole }: { initialRole?: Role }) {
     );
   }
 
+  // After a failed server action React resets the form DOM, which can silently uncheck
+  // the role radio even though the card still looks selected. Always submit the role
+  // from React state so a corrected email or password never asks for the role again.
+  const submit = (formData: FormData) => {
+    formData.set("role", role ?? "");
+    action(formData);
+  };
+
   return (
-    <form action={action} className="space-y-5" noValidate>
+    <form action={submit} className="space-y-5" noValidate>
       <input type="hidden" name="anon_id" value={visitorId} />
       <fieldset>
         <legend className="font-mono text-[11px] uppercase tracking-[0.16em] text-ink-soft">{d.auth.signup.roleLegend}</legend>

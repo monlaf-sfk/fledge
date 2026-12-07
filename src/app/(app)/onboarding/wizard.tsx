@@ -21,7 +21,8 @@ import { saveFounder, saveInvestor, trackOnboardingStep, type OnboardingState } 
 
 // Draft answers survive a closed tab (per-browser convenience only).
 // Quick onboarding: one small decision per screen, taps instead of typing, a live preview of
-// the card, and only the fields the fit score needs. Contacts, deck and metrics come later.
+// the card, and only the fields the fit score needs. Contact details are collected in the
+// main flow on the last step so nobody has to come back and fill them in later.
 
 // Quick picks only fill the exact amount fields; users can type any number.
 const RAISES = [50_000, 100_000, 300_000, 500_000, 1_000_000];
@@ -47,6 +48,9 @@ type Founder = {
   geographyOther: string;
   looking_for: InvestorType[];
   logoUrl: string;
+  contactEmail: string;
+  linkedinUrl: string;
+  deckUrl: string;
 };
 type Investor = {
   display_name: string;
@@ -62,15 +66,23 @@ type Investor = {
   ticketMax: number;
   thesis: string;
   logoUrl: string;
+  contactEmail: string;
+  linkedinUrl: string;
+  websiteUrl: string;
 };
 
 const EMPTY_FOUNDER: Founder = {
   name: "", pitch: "", industry: "", industryOther: "", stage: "", traction_range: "", team_size: 0,
   funding_target_usd: 0, geography: "", geographyOther: "", looking_for: [], logoUrl: "",
+  contactEmail: "", linkedinUrl: "", deckUrl: "",
 };
 const EMPTY_INVESTOR: Investor = {
   display_name: "", investor_type: "", industries: [], otherOn: false, industriesOther: "", stages: [], geographies: [], geoOtherOn: false, geographiesOther: "", ticketMin: 0, ticketMax: 0, thesis: "", logoUrl: "",
+  contactEmail: "", linkedinUrl: "", websiteUrl: "",
 };
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const linkOk = (value: string) => !value.trim() || /^(https?:\/\/)?[\w.-]+\.[a-z]{2,}/i.test(value.trim());
 
 function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
@@ -194,11 +206,23 @@ function changed<T>(cur: T, empty: T): Partial<T> {
   return out;
 }
 
-export function OnboardingWizard({ role, firstName, userId }: { role: "founder" | "investor"; firstName: string; userId: string }) {
+export function OnboardingWizard({
+  role,
+  firstName,
+  userId,
+  email,
+}: {
+  role: "founder" | "investor";
+  firstName: string;
+  userId: string;
+  email: string;
+}) {
   const { d } = useI18n();
   const founder = role === "founder";
-  const [f, setF] = useDraft<Founder>(`fledge_onb_founder_${userId}`, EMPTY_FOUNDER);
-  const [inv, setInv] = useDraft<Investor>(`fledge_onb_investor_${userId}`, EMPTY_INVESTOR);
+  const founderDefaults = useMemo(() => ({ ...EMPTY_FOUNDER, contactEmail: email }), [email]);
+  const investorDefaults = useMemo(() => ({ ...EMPTY_INVESTOR, contactEmail: email }), [email]);
+  const [f, setF] = useDraft<Founder>(`fledge_onb_founder_${userId}`, founderDefaults);
+  const [inv, setInv] = useDraft<Investor>(`fledge_onb_investor_${userId}`, investorDefaults);
   const [step, setStepRaw] = useState(0);
   // Auto-advance after a single-choice tap is delayed for feedback; any manual Back/Next
   // cancels it, so a late timer can never jump the user to another step.
@@ -212,7 +236,7 @@ export function OnboardingWizard({ role, firstName, userId }: { role: "founder" 
     if (advance.current) clearTimeout(advance.current);
   }, []);
   const [state, dispatch, pending] = useActionState<OnboardingState, FormData>(founder ? saveFounder : saveInvestor, {});
-  const total = 4;
+  const total = 5;
 
   useEffect(() => {
     void trackOnboardingStep(step + 1, total);
@@ -244,12 +268,14 @@ export function OnboardingWizard({ role, firstName, userId }: { role: "founder" 
         { title: d.onboarding.wizard.stepFounder1, ok: f.industry === OTHER_INDUSTRY ? f.industryOther.trim().length >= 2 : Boolean(f.industry) },
         { title: d.onboarding.wizard.stepFounder2, ok: Boolean(f.stage && f.traction_range && f.team_size >= 1 && f.team_size <= 500) },
         { title: d.onboarding.wizard.stepFounder3, ok: f.funding_target_usd > 0 && (f.geography === OTHER_INDUSTRY ? f.geographyOther.trim().length >= 2 : Boolean(f.geography)) },
+        { title: d.onboarding.wizard.stepFounder4, ok: (!f.contactEmail.trim() || EMAIL_RE.test(f.contactEmail.trim())) && linkOk(f.linkedinUrl) && linkOk(f.deckUrl) },
       ]
     : [
         { title: d.onboarding.wizard.stepInvestor0, ok: inv.display_name.trim().length >= 2 && Boolean(inv.investor_type) },
         { title: d.onboarding.wizard.stepInvestor1, ok: inv.industries.length > 0 || (inv.otherOn && inv.industriesOther.trim().length >= 2) },
         { title: d.onboarding.wizard.stepInvestor2, ok: inv.stages.length > 0 && (inv.geographies.length > 0 || (inv.geoOtherOn && inv.geographiesOther.trim().length >= 2)) },
         { title: d.onboarding.wizard.stepInvestor3, ok: inv.ticketMin > 0 && inv.ticketMax >= inv.ticketMin },
+        { title: d.onboarding.wizard.stepInvestor4, ok: (!inv.contactEmail.trim() || EMAIL_RE.test(inv.contactEmail.trim())) && linkOk(inv.linkedinUrl) && linkOk(inv.websiteUrl) },
       ];
   const current = steps[step];
 
@@ -268,6 +294,9 @@ export function OnboardingWizard({ role, firstName, userId }: { role: "founder" 
       if (f.geography === OTHER_INDUSTRY) data.set("geography_other", f.geographyOther.trim());
       f.looking_for.forEach((t) => data.append("looking_for", t));
       data.set("logo_url", f.logoUrl);
+      data.set("contact_email", f.contactEmail.trim());
+      data.set("linkedin_url", f.linkedinUrl.trim());
+      data.set("deck_url", f.deckUrl.trim());
     } else {
       data.set("display_name", inv.display_name.trim());
       data.set("investor_type", inv.investor_type);
@@ -280,6 +309,9 @@ export function OnboardingWizard({ role, firstName, userId }: { role: "founder" 
       data.set("ticket_max_usd", String(inv.ticketMax));
       data.set("thesis", inv.thesis.trim().length >= 10 ? inv.thesis.trim() : autoThesis);
       data.set("logo_url", inv.logoUrl);
+      data.set("contact_email", inv.contactEmail.trim());
+      data.set("linkedin_url", inv.linkedinUrl.trim());
+      data.set("website_url", inv.websiteUrl.trim());
     }
     startTransition(() => dispatch(data));
   };
@@ -439,6 +471,23 @@ export function OnboardingWizard({ role, firstName, userId }: { role: "founder" 
               </Group>
             </>
           )}
+          {founder && step === 4 && (
+            <>
+              <p className="max-w-xl text-sm text-ink-soft">{d.onboarding.wizard.contactHint}</p>
+              <label className="block space-y-2">
+                <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-ink-soft">{d.onboarding.contactEmail}</span>
+                <input className={inputCls} type="email" autoComplete="email" placeholder="you@startup.kz" value={f.contactEmail} maxLength={200} onChange={(e) => setF((p) => ({ ...p, contactEmail: e.target.value }))} />
+              </label>
+              <label className="block space-y-2">
+                <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-ink-soft">{d.onboarding.linkedin}</span>
+                <input className={inputCls} placeholder="linkedin.com/in/…" value={f.linkedinUrl} maxLength={300} onChange={(e) => setF((p) => ({ ...p, linkedinUrl: e.target.value }))} />
+              </label>
+              <label className="block space-y-2">
+                <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-ink-soft">{d.onboarding.deck}</span>
+                <input className={inputCls} placeholder={d.onboarding.deckPlaceholder} value={f.deckUrl} maxLength={300} onChange={(e) => setF((p) => ({ ...p, deckUrl: e.target.value }))} />
+              </label>
+            </>
+          )}
 
           {!founder && step === 0 && (
             <>
@@ -525,6 +574,23 @@ export function OnboardingWizard({ role, firstName, userId }: { role: "founder" 
                 />
                 <p className="mt-2 text-xs text-ink-soft">{d.onboarding.wizard.thesisHint}</p>
               </div>
+            </>
+          )}
+          {!founder && step === 4 && (
+            <>
+              <p className="max-w-xl text-sm text-ink-soft">{d.onboarding.wizard.contactHint}</p>
+              <label className="block space-y-2">
+                <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-ink-soft">{d.onboarding.contactEmail}</span>
+                <input className={inputCls} type="email" autoComplete="email" placeholder="you@fund.vc" value={inv.contactEmail} maxLength={200} onChange={(e) => setInv((p) => ({ ...p, contactEmail: e.target.value }))} />
+              </label>
+              <label className="block space-y-2">
+                <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-ink-soft">{d.onboarding.linkedin}</span>
+                <input className={inputCls} placeholder="linkedin.com/in/…" value={inv.linkedinUrl} maxLength={300} onChange={(e) => setInv((p) => ({ ...p, linkedinUrl: e.target.value }))} />
+              </label>
+              <label className="block space-y-2">
+                <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-ink-soft">{d.onboarding.website}</span>
+                <input className={inputCls} placeholder="yourfund.com" value={inv.websiteUrl} maxLength={300} onChange={(e) => setInv((p) => ({ ...p, websiteUrl: e.target.value }))} />
+              </label>
             </>
           )}
         </div>

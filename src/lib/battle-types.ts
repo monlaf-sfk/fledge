@@ -8,8 +8,6 @@ export type BattleCandidate = {
   position: number;
   likes_count: number;
   vote_count: number;
-  // All-time right swipes, loaded live; likes_count is the snapshot used for selection.
-  total_likes: number;
   startup: StartupCard;
 };
 
@@ -31,7 +29,6 @@ export type WeeklyStanding = {
   daily_wins: number;
   total_votes: number;
   battles_played: number;
-  total_likes: number;
   startup: StartupCard;
 };
 

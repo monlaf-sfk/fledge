@@ -33,9 +33,10 @@ then sign-up logs the user in immediately.
 | `/login`                    | Email + password. Supports `?next=` (same-site paths only)                                                                            |
 | `/auth/callback`            | Email confirmation link → session                                                                                                     |
 | `/dashboard`                | Counters (Interested sent, Saved, Matches) and links                                                                                  |
-| `/onboarding`               | Role-specific profile form. Card fields are public; contacts, deck, metrics unlock after a match                                      |
+| `/onboarding`               | 5-step role-specific wizard. Card fields are public; contacts and links are collected in the flow and unlock after a match            |
 | `/discover`                 | Ranked feed with Pass / Save / Interested (keys ← ↓ →). Match pop-up on mutual interest                                               |
 | `/saved`                    | Saved profiles, can still press Pass or Interested                                                                                    |
+| `/swipes?direction=…`       | Profiles you swiped right (`interested`) or left (`pass`)                                                                             |
 | `/matches`, `/matches/[id]` | Matches list, unlocked details, chat (polls every 5 s)                                                                                |
 | `/battle`                   | Startup Battle: today's vote, live results, weekly leaderboard, previous winners                                                      |
 | `/insights`                 | Team-only analytics dashboard (admins). Grant access: `update profiles set is_admin = true where email = '…';` in Supabase SQL Editor |
@@ -73,14 +74,16 @@ then sign-up logs the user in immediately.
 - **Events** (`events` table): `signup_completed`, `profile_completed`, `card_viewed`,
   `card_action`, `match_created` (from the trigger), `message_sent`. `funnel_summary()` returns
   aggregate counts only.
-- **Startup Battle** (`0009_startup_battle.sql`): all boundaries are UTC. The battle for day D
-  pits the top 2 startups by right swipes received on the previous complete UTC day; if there is
-  not enough data the window widens to 7 days, all time, then the two oldest startups.
-  `cast_battle_vote()` enforces one vote per user per battle and blocks founders from voting for
-  their own startup. A unique daily winner earns 1 weekly point (ties award none); the weekly
-  leaderboard ranks by daily wins, then total votes. `ensure_startup_battle()` is idempotent and
-  runs from the battle page plus the daily `/api/cron/battle` Vercel cron. Weekly winners are
-  snapshotted in `weekly_winners`, so history survives startup deletion and each week resets.
+- **Startup Battle** (`0009_startup_battle.sql`): all boundaries are UTC. Right swipes received
+  on the previous complete UTC day nominate the top 2 startups for day D; if there is not enough
+  data the window widens to 7 days, all time, then the two oldest startups. The displayed number
+  is votes cast in that battle, not the swipe count. `cast_battle_vote()` enforces one vote per
+  user per battle and blocks founders from voting for their own startup. A unique daily winner
+  earns 1 weekly point (ties award none); the weekly leaderboard ranks by daily wins, then total
+  votes. `ensure_startup_battle()` is idempotent and runs from the battle page plus the daily
+  `/api/cron/battle` Vercel cron. Weekly winners are snapshotted in `weekly_winners`, so history
+  survives startup deletion and each week resets. `0016_repair_battle_history.sql` rebuilds the
+  derived standings/winners from persisted battles if an older finalization missed a win.
 
 ## PostHog (product analytics)
 
