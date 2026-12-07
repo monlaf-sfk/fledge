@@ -29,7 +29,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function OnboardingPage() {
-  const { supabase, role, ownCardId, email, fullName } = await requireSession();
+  const { supabase, role, ownCardId, email, fullName, userId } = await requireSession();
   const { d } = await getDictionary();
   const editing = Boolean(ownCardId);
 
@@ -37,7 +37,7 @@ export default async function OnboardingPage() {
   if (!editing) {
     return (
       <main className="mx-auto max-w-6xl px-5 pb-24 pt-10">
-        <OnboardingWizard role={role} firstName={fullName.split(" ")[0]} />
+        <OnboardingWizard role={role} firstName={fullName.split(" ")[0]} userId={userId} />
       </main>
     );
   }

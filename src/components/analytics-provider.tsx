@@ -27,7 +27,7 @@ export function AnalyticsProvider({ user }: { user?: { id: string; role: string;
 
   useEffect(() => {
     if (!ensureInit()) return;
-    if (id) posthog.identify(id, { role, is_test: isTest });
+    if (id) posthog.identify(id, { user_role: role, is_test_user: Boolean(isTest), role, is_test: isTest });
   }, [id, role, isTest]);
 
   return null;

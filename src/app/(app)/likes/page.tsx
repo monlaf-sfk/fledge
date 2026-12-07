@@ -8,7 +8,7 @@ import {
   type StartupCard,
 } from "@/lib/catalog";
 import { attachStartupBadges, loadStartupBadges } from "@/lib/badges";
-import { fitScore } from "@/lib/scoring";
+import { fitScore, founderFit, investorFit } from "@/lib/scoring";
 import { requireOnboarded } from "@/lib/session";
 import { getDictionary } from "@/lib/i18n/server";
 import { LikesActions } from "./likes-actions";
@@ -23,7 +23,9 @@ export default async function LikesPage() {
   const { d } = await getDictionary();
   const founder = role === "founder";
 
-  const [{ data: own }, incoming, ownSwipes, matches] = await Promise.all([
+  // Likes arrive on the user's own card from any role: investors and other founders like a
+  // startup; founders and other investors like an investor profile.
+  const [{ data: own }, incoming, ownSwipes] = await Promise.all([
     founder
       ? supabase.from("startups").select(STARTUP_COLUMNS).eq("id", ownCardId!).single()
       : supabase.from("investor_profiles").select(INVESTOR_COLUMNS).eq("id", ownCardId!).single(),
@@ -32,54 +34,33 @@ export default async function LikesPage() {
       .select("actor_id")
       .eq(founder ? "startup_id" : "investor_id", ownCardId!)
       .eq("action", "interested"),
-    supabase
-      .from("swipes")
-      .select(founder ? "investor_id" : "startup_id")
-      .eq("actor_id", userId),
-    supabase
-      .from("matches")
-      .select(founder ? "investor_id" : "startup_id")
-      .eq(founder ? "startup_id" : "investor_id", ownCardId!),
+    supabase.from("swipes").select("investor_id, startup_id").eq("actor_id", userId),
   ]);
   const ownCard = own as unknown as StartupCard | InvestorCard | null;
 
-  const actorIds = Array.from(new Set((incoming.data ?? []).map((row) => row.actor_id)));
+  // Cards the user already answered (any action) are not "new likes"; a mutual Interested is a
+  // match and lives in Matches.
   const actedTargetIds = new Set(
-    (ownSwipes.data ?? [])
-      .map((row) => {
-        const target = row as unknown as { investor_id?: string; startup_id?: string };
-        return founder ? target.investor_id : target.startup_id;
-      })
-      .filter((id): id is string => Boolean(id)),
-  );
-  const matchedTargetIds = new Set(
-    (matches.data ?? [])
-      .map((row) => {
-        const target = row as unknown as { investor_id?: string; startup_id?: string };
-        return founder ? target.investor_id : target.startup_id;
-      })
-      .filter((id): id is string => Boolean(id)),
+    (ownSwipes.data ?? []).flatMap((row) => [row.investor_id, row.startup_id]).filter((id): id is string => Boolean(id)),
   );
 
-  let items: (InvestorCard | StartupCard)[] = [];
+  const actorIds = Array.from(new Set((incoming.data ?? []).map((row) => row.actor_id)));
+  type Liker = { kind: "investor"; card: InvestorCard } | { kind: "startup"; card: StartupCard };
+  let items: Liker[] = [];
   if (actorIds.length > 0) {
-    const { data } = founder
-      ? await supabase
-          .from("investor_profiles")
-          .select(INVESTOR_COLUMNS)
-          .in("owner_id", actorIds)
-      : await supabase
-          .from("startups")
-          .select(STARTUP_COLUMNS)
-          .in("owner_id", actorIds);
-    items = ((data ?? []) as (InvestorCard | StartupCard)[])
-      .filter((card) => !card.is_demo)
-      .filter((card) => !matchedTargetIds.has(card.id) && !actedTargetIds.has(card.id));
+    const [{ data: inv }, { data: st }] = await Promise.all([
+      supabase.from("investor_profiles").select(INVESTOR_COLUMNS).in("owner_id", actorIds),
+      supabase.from("startups").select(STARTUP_COLUMNS).in("owner_id", actorIds),
+    ]);
+    items = [
+      ...((inv ?? []) as unknown as InvestorCard[]).map((card) => ({ kind: "investor" as const, card })),
+      ...((st ?? []) as unknown as StartupCard[]).map((card) => ({ kind: "startup" as const, card })),
+    ].filter((x) => !x.card.is_demo && x.card.id !== ownCardId && !actedTargetIds.has(x.card.id));
   }
 
   const badges = await loadStartupBadges(
     supabase,
-    founder ? [] : items.map((card) => card.id),
+    items.filter((x) => x.kind === "startup").map((x) => x.card.id),
   );
 
   return (
@@ -100,22 +81,23 @@ export default async function LikesPage() {
         </div>
       ) : (
         <div className="mt-10 grid gap-8 md:grid-cols-2">
-          {items.map((card) => {
-            const fit = founder
-              ? fitScore(ownCard as StartupCard, card as InvestorCard, d)
-              : fitScore(card as StartupCard, ownCard as InvestorCard, d);
+          {items.map((x) => {
+            const fit =
+              x.kind === "investor"
+                ? founder
+                  ? fitScore(ownCard as StartupCard, x.card, d)
+                  : investorFit(ownCard as InvestorCard, x.card, d)
+                : founder
+                  ? founderFit(ownCard as StartupCard, x.card, d)
+                  : fitScore(x.card, ownCard as InvestorCard, d);
             return (
-              <div key={card.id} className="space-y-3">
-                {founder ? (
-                  <InvestorCardView i={card as InvestorCard} fit={fit} />
+              <div key={x.card.id} className="space-y-3">
+                {x.kind === "investor" ? (
+                  <InvestorCardView i={x.card} fit={fit} />
                 ) : (
-                  <StartupCardView s={attachStartupBadges(card as StartupCard, badges)} fit={fit} />
+                  <StartupCardView s={attachStartupBadges(x.card, badges)} fit={fit} />
                 )}
-                <LikesActions
-                  targetId={card.id}
-                  targetKind={founder ? "investor" : "startup"}
-                  score={fit.score}
-                />
+                <LikesActions targetId={x.card.id} targetKind={x.kind} score={fit.score} />
               </div>
             );
           })}

@@ -158,36 +158,59 @@ const inputCls =
 
 const toggle = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 
+// Draft answers live in React state while the user moves between steps, and are mirrored to
+// localStorage per account so a reload or a closed tab keeps them. Nothing is written until
+// the saved draft has been read back, so the empty initial state can never overwrite it.
 function useDraft<T>(key: string, empty: T) {
   const [value, setValue] = useState<T>(empty);
-  const loaded = useRef(false);
+  const [ready, setReady] = useState(false);
   useEffect(() => {
     try {
       const raw = localStorage.getItem(key);
-      if (raw) setValue({ ...empty, ...JSON.parse(raw) });
+      if (raw) setValue((cur) => ({ ...empty, ...JSON.parse(raw), ...changed(cur, empty) }));
     } catch {
-      // storage blocked: start empty
+      // storage blocked: keep what is in memory
     }
-    loaded.current = true;
+    setReady(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
   useEffect(() => {
-    if (!loaded.current) return;
+    if (!ready) return;
     try {
       localStorage.setItem(key, JSON.stringify(value));
     } catch {
       // ignore
     }
-  }, [key, value]);
+  }, [key, value, ready]);
   return [value, setValue] as const;
 }
 
-export function OnboardingWizard({ role, firstName }: { role: "founder" | "investor"; firstName: string }) {
+// Fields the user already changed before the saved draft loaded win over the saved draft.
+function changed<T>(cur: T, empty: T): Partial<T> {
+  const out: Partial<T> = {};
+  for (const k of Object.keys(cur as object) as (keyof T)[]) {
+    if (JSON.stringify(cur[k]) !== JSON.stringify(empty[k])) out[k] = cur[k];
+  }
+  return out;
+}
+
+export function OnboardingWizard({ role, firstName, userId }: { role: "founder" | "investor"; firstName: string; userId: string }) {
   const { d } = useI18n();
   const founder = role === "founder";
-  const [f, setF] = useDraft<Founder>("fledge_onb_founder", EMPTY_FOUNDER);
-  const [inv, setInv] = useDraft<Investor>("fledge_onb_investor", EMPTY_INVESTOR);
-  const [step, setStep] = useState(0);
+  const [f, setF] = useDraft<Founder>(`fledge_onb_founder_${userId}`, EMPTY_FOUNDER);
+  const [inv, setInv] = useDraft<Investor>(`fledge_onb_investor_${userId}`, EMPTY_INVESTOR);
+  const [step, setStepRaw] = useState(0);
+  // Auto-advance after a single-choice tap is delayed for feedback; any manual Back/Next
+  // cancels it, so a late timer can never jump the user to another step.
+  const advance = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const setStep = (n: number) => {
+    if (advance.current) clearTimeout(advance.current);
+    advance.current = null;
+    setStepRaw(n);
+  };
+  useEffect(() => () => {
+    if (advance.current) clearTimeout(advance.current);
+  }, []);
   const [state, dispatch, pending] = useActionState<OnboardingState, FormData>(founder ? saveFounder : saveInvestor, {});
   const total = 4;
 
@@ -359,7 +382,7 @@ export function OnboardingWizard({ role, firstName }: { role: "founder" | "inves
             <>
               <Group label={d.onboarding.wizard.industry}>
                 {INDUSTRIES.map((x) => (
-                  <Chip key={x} on={f.industry === x} onClick={() => { setF((p) => ({ ...p, industry: x })); setTimeout(() => setStep(2), 220); }}>{industryLabel(d, x)}</Chip>
+                  <Chip key={x} on={f.industry === x} onClick={() => { setF((p) => ({ ...p, industry: x })); if (advance.current) clearTimeout(advance.current); advance.current = setTimeout(() => { advance.current = null; setStepRaw((cur) => (cur === 1 ? 2 : cur)); }, 220); }}>{industryLabel(d, x)}</Chip>
                 ))}
                 <Chip on={f.industry === OTHER_INDUSTRY} onClick={() => setF((p) => ({ ...p, industry: OTHER_INDUSTRY }))}>{d.common.other}</Chip>
               </Group>

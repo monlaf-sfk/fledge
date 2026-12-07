@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { sendMessage } from "./actions";
+import { sendMessage, trackChatOpened } from "./actions";
 import { useI18n } from "@/lib/i18n/client";
 
 export type ChatMessage = { id: string; body: string; mine: boolean; created_at: string };
@@ -21,6 +21,11 @@ export function Chat({ matchId, messages, otherName, demo }: {
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const bottom = useRef<HTMLDivElement>(null);
+
+  // chat_opened once per visit to this chat (polling refreshes do not remount the component).
+  useEffect(() => {
+    void trackChatOpened(matchId);
+  }, [matchId]);
 
   // Simple polling for new messages; enough for the MVP.
   useEffect(() => {
