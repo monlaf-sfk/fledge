@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
-import { loadConfig } from "./env";
-import { runTick } from "./tick";
+import { loadConfig } from "./env.js";
+import { runTick } from "./tick.js";
 
 // Minimal .env loader so the CLI works without shell sourcing.
 function loadEnvFiles(): void {

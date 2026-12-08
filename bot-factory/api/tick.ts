@@ -1,5 +1,5 @@
-import { loadConfig } from "../src/env";
-import { runTick } from "../src/tick";
+import { loadConfig } from "../src/env.js";
+import { runTick } from "../src/tick.js";
 
 // Vercel Hobby runs this once per day. Vercel sends `Authorization: Bearer <CRON_SECRET>`
 // automatically when CRON_SECRET is set on the project.

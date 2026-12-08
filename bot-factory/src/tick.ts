@@ -1,17 +1,17 @@
-import nfactorialData from "../data/nfactorial-2025.json";
-import realData from "../data/real-startups.json";
-import { loginBot, signUpOrLogin, type Bot } from "./bot";
-import { createPosthog, createTracker, type Tracker } from "./events";
-import type { Config } from "./env";
-import { fitScore, founderFit, investorFit } from "./fit";
-import { pick, slug } from "./hash";
-import { ensureInvestorCard, ensureStartupCard } from "./onboard";
+import nfactorialData from "../data/nfactorial-2025.json" with { type: "json" };
+import realData from "../data/real-startups.json" with { type: "json" };
+import { loginBot, signUpOrLogin, type Bot } from "./bot.js";
+import { createPosthog, createTracker, type Tracker } from "./events.js";
+import type { Config } from "./env.js";
+import { fitScore, founderFit, investorFit } from "./fit.js";
+import { pick, slug } from "./hash.js";
+import { ensureInvestorCard, ensureStartupCard } from "./onboard.js";
 import {
   investorFromIndex,
   ORCHESTRATOR,
   startupFromProject,
   type ProjectRow,
-} from "./personas";
+} from "./personas.js";
 import {
   castVote,
   ensureBattle,
@@ -20,7 +20,7 @@ import {
   recordView,
   sendMessage,
   swipeCard,
-} from "./simulate";
+} from "./simulate.js";
 
 type StartupRow = {
   id: string;

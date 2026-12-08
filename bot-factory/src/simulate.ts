@@ -1,5 +1,5 @@
-import type { Bot } from "./bot";
-import type { Tracker } from "./events";
+import type { Bot } from "./bot.js";
+import type { Tracker } from "./events.js";
 
 export type TargetKind = "startup" | "investor";
 export type SwipeAction = "pass" | "save" | "interested";
