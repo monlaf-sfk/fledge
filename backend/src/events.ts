@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { PostHog } from "posthog-node";
-import type { Role } from "./session";
+import type { Role } from "./session.js";
 
 export type EventName =
   | "signup_completed"

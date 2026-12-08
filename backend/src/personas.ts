@@ -13,8 +13,8 @@ import {
   type Industry,
   type InvestorType,
   type Stage,
-} from "./classify";
-import { fnv1a, pick, pickMany } from "./hash";
+} from "./classify.js";
+import { fnv1a, pick, pickMany } from "./hash.js";
 
 export type ProjectRow = {
   id: string;
