@@ -1,5 +1,5 @@
-import type { AccountSession } from "./session";
-import type { Tracker } from "./events";
+import type { AccountSession } from "./session.js";
+import type { Tracker } from "./events.js";
 
 export type TargetKind = "startup" | "investor";
 export type SwipeAction = "pass" | "save" | "interested";

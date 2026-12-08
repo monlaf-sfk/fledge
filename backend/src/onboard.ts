@@ -1,5 +1,5 @@
-import type { AccountSession } from "./session";
-import type { InvestorDraft, StartupDraft } from "./personas";
+import type { AccountSession } from "./session.js";
+import type { InvestorDraft, StartupDraft } from "./personas.js";
 
 // owner_id is unique, so a retried run hits 23505 instead of creating a second card.
 const UNIQUE_VIOLATION = "23505";
