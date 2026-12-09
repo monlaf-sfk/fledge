@@ -2,21 +2,35 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { PostHog } from "posthog-node";
 import type { Role } from "./bot.js";
 
+// Internal event log (public.events), same names as the app's track().
 export type EventName =
   | "signup_completed"
   | "profile_completed"
   | "onboarding_step"
   | "card_viewed"
   | "card_action"
-  | "message_sent"
-  | "match_created";
+  | "message_sent";
+
+// PostHog product events, same names and properties as the app's productEvent()
+// (src/lib/track.ts, "PostHog metrics" spec).
+export type ProductEvent =
+  | "registration_completed"
+  | "profile_viewed"
+  | "profile_saved"
+  | "profile_interested"
+  | "profile_rejected"
+  | "match_created"
+  | "chat_opened"
+  | "message_sent";
 
 export type Tracker = {
-  // Writes to the events table and to PostHog, like the app's track().
+  userId: string;
+  role: Role;
+  client: SupabaseClient;
+  // Writes the internal events table only, like the app's track().
   track(name: EventName, props?: Record<string, unknown>): Promise<void>;
-  // PostHog only. Used for match_created, which the database trigger already writes
-  // to events; inserting it again would duplicate the funnel row.
-  capture(name: EventName, props?: Record<string, unknown>): Promise<void>;
+  // Sends one product event to PostHog for this bot, like the app's productEvent().
+  product(event: ProductEvent, props?: Record<string, unknown>): Promise<void>;
 };
 
 export function createPosthog(key: string, host: string): PostHog | null {
@@ -24,24 +38,35 @@ export function createPosthog(key: string, host: string): PostHog | null {
   return new PostHog(key, { host, flushAt: 1, flushInterval: 0 });
 }
 
-// Writes the same event to the app's events table and to PostHog, mirroring
-// src/lib/track.ts: the profile fields ride on every event as person properties.
-function capturePosthog(
+async function capture(
   posthog: PostHog | null,
   userId: string,
   role: Role,
-  name: EventName,
+  event: ProductEvent,
   props: Record<string, unknown>,
-): void {
+  registeredAt: string | null,
+): Promise<void> {
   if (!posthog) return;
   try {
     posthog.capture({
       distinctId: userId,
-      event: name,
-      properties: { ...props, $set: { role, is_test: false } },
+      event,
+      properties: {
+        user_id: userId,
+        user_role: role,
+        is_test_user: false,
+        ...props,
+        $set: { user_role: role, is_test_user: false },
+        ...(registeredAt
+          ? { $set_once: { registration_date: registeredAt } }
+          : {}),
+      },
     });
+    // Flush each event before the next one, like the app's captureServer(). Parallel
+    // background flushes with flushAt: 1 drop events.
+    await posthog.flush();
   } catch (error) {
-    console.error(`posthog capture failed (${name})`, error);
+    console.error(`posthog capture failed (${event})`, error);
   }
 }
 
@@ -51,18 +76,32 @@ export function createTracker(
   role: Role,
   posthog: PostHog | null,
 ): Tracker {
+  // registration_date comes from the profile row, as in the app. Loaded once per bot.
+  let registeredAt: Promise<string | null> | null = null;
+  const registration = () => {
+    registeredAt ??= Promise.resolve(
+      client
+        .from("profiles")
+        .select("created_at")
+        .eq("id", userId)
+        .maybeSingle(),
+    ).then(({ data }) => (data?.created_at as string | undefined) ?? null);
+    return registeredAt;
+  };
+
   return {
+    userId,
+    role,
+    client,
     async track(name, props = {}) {
       const { error } = await client
         .from("events")
         .insert({ user_id: userId, name, props });
       if (error)
         console.error(`events insert failed (${name}): ${error.message}`);
-
-      capturePosthog(posthog, userId, role, name, props);
     },
-    async capture(name, props = {}) {
-      capturePosthog(posthog, userId, role, name, props);
+    async product(event, props = {}) {
+      await capture(posthog, userId, role, event, props, await registration());
     },
   };
 }

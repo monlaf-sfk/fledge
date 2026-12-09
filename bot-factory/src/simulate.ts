@@ -5,6 +5,38 @@ export type TargetKind = "startup" | "investor";
 export type SwipeAction = "pass" | "save" | "interested";
 export type Target = { kind: TargetKind; id: string };
 
+// Card owner and role for the spec properties. Cards are public, so RLS lets any bot
+// read owner_id, exactly like the app's discover actions.
+const owners = new Map<string, string | null>();
+async function ownerOf(
+  tracker: Tracker,
+  target: Target,
+): Promise<string | null> {
+  if (owners.has(target.id)) return owners.get(target.id) ?? null;
+  const table = target.kind === "startup" ? "startups" : "investor_profiles";
+  const { data } = await tracker.client
+    .from(table)
+    .select("owner_id")
+    .eq("id", target.id)
+    .maybeSingle();
+  const owner = (data?.owner_id as string | undefined) ?? null;
+  owners.set(target.id, owner);
+  return owner;
+}
+
+async function profileProps(tracker: Tracker, target: Target, score: number) {
+  const targetRole = target.kind === "startup" ? "founder" : "investor";
+  return {
+    viewer_role: tracker.role,
+    viewer_user_id: tracker.userId,
+    target_role: targetRole,
+    target_user_id: await ownerOf(tracker, target),
+    target_profile_id: target.id,
+    direction: `${tracker.role}_to_${targetRole}`,
+    fit_score: Math.max(0, Math.min(100, Math.round(score))),
+  };
+}
+
 export async function recordView(
   tracker: Tracker,
   target: Target,
@@ -17,7 +49,17 @@ export async function recordView(
     score: Math.max(0, Math.min(100, Math.round(score))),
     position: Math.max(0, Math.round(position)),
   });
+  await tracker.product("profile_viewed", {
+    ...(await profileProps(tracker, target, score)),
+    position: Math.max(0, Math.round(position)),
+  });
 }
+
+const SWIPE_EVENT = {
+  pass: "profile_rejected",
+  save: "profile_saved",
+  interested: "profile_interested",
+} as const;
 
 export async function swipeCard(
   bot: Bot,
@@ -27,6 +69,13 @@ export async function swipeCard(
   score: number,
 ): Promise<void> {
   const column = target.kind === "startup" ? "startup_id" : "investor_id";
+  // A repeated swipe with the same action is not a new user action: no analytics.
+  const { data: before } = await bot.client
+    .from("swipes")
+    .select("action")
+    .eq("actor_id", bot.userId)
+    .eq(column, target.id)
+    .maybeSingle();
   const { error } = await bot.client.from("swipes").upsert(
     {
       actor_id: bot.userId,
@@ -38,12 +87,17 @@ export async function swipeCard(
   );
   if (error) throw new Error(`swipe failed for ${bot.email}: ${error.message}`);
 
+  if (before?.action === action) return;
   await tracker.track("card_action", {
     action,
     target_kind: target.kind,
     target_id: target.id,
     score: Math.max(0, Math.min(100, Math.round(score))),
   });
+  await tracker.product(
+    SWIPE_EVENT[action],
+    await profileProps(tracker, target, score),
+  );
 }
 
 export type MatchLookup =
@@ -81,18 +135,38 @@ export async function findMatch(
   return (data as MatchRef | null) ?? null;
 }
 
-// The database trigger already wrote match_created to events. Only mirror the
-// PostHog capture, and only when this swipe actually created a fresh match.
+// The database trigger already wrote match_created to events. Send the PostHog event
+// for both participants, like the app, and only when this swipe created a fresh match.
+// `initiator` is the bot whose Interested swipe completed the match.
 export async function mirrorMatch(
-  tracker: Tracker,
+  initiator: Tracker,
+  other: Tracker,
   match: MatchRef,
 ): Promise<void> {
+  if (match.is_demo) return;
   if (Date.now() - new Date(match.created_at).getTime() >= 15_000) return;
-  await tracker.capture("match_created", {
-    match_id: match.id,
-    is_demo: match.is_demo,
-    kind: match.kind,
+  const common = { match_id: match.id, match_type: match.kind };
+  await initiator.product("match_created", {
+    ...common,
+    user_1_role: initiator.role,
+    user_2_role: other.role,
+    is_initiator: true,
   });
+  await other.product("match_created", {
+    ...common,
+    user_1_role: other.role,
+    user_2_role: initiator.role,
+    is_initiator: false,
+  });
+}
+
+async function matchInfo(tracker: Tracker, matchId: string) {
+  const { data } = await tracker.client
+    .from("matches")
+    .select("kind, is_demo")
+    .eq("id", matchId)
+    .maybeSingle();
+  return data as { kind: string; is_demo: boolean } | null;
 }
 
 export async function sendMessage(
@@ -102,6 +176,13 @@ export async function sendMessage(
   body: string,
 ): Promise<void> {
   const text = body.slice(0, 2000);
+  // A real user opens the chat before writing.
+  const match = await matchInfo(tracker, matchId);
+  await tracker.product("chat_opened", {
+    match_id: matchId,
+    match_type: match?.kind ?? null,
+    is_demo_match: Boolean(match?.is_demo),
+  });
   const { error } = await bot.client
     .from("messages")
     .insert({ match_id: matchId, sender_id: bot.userId, body: text });
@@ -110,6 +191,25 @@ export async function sendMessage(
   await tracker.track("message_sent", {
     match_id: matchId,
     length: text.length,
+  });
+
+  const { data: senders } = await bot.client
+    .from("messages")
+    .select("sender_id")
+    .eq("match_id", matchId)
+    .limit(2000);
+  const all = senders ?? [];
+  const mine = all.filter((m) => m.sender_id === bot.userId).length;
+  const others = all.length - mine;
+  await tracker.product("message_sent", {
+    match_id: matchId,
+    match_type: match?.kind ?? null,
+    is_demo_match: Boolean(match?.is_demo),
+    sender_user_id: bot.userId,
+    sender_role: tracker.role,
+    is_first_message_in_match: all.length === 1,
+    is_first_message_by_sender: mine === 1,
+    became_bilateral: mine === 1 && others > 0,
   });
 }
 

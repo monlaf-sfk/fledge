@@ -27,10 +27,15 @@ bypasses row-level security.
 10. Sends two messages in every match.
 11. Casts one Startup Battle vote.
 
-All events go to `events` **and** to PostHog with the same names and person properties the
-web app uses (`src/lib/track.ts`). The one exception is `match_created`: the database
-trigger already inserts the `events` row, so the factory mirrors that event to PostHog
-without inserting a duplicate.
+Events follow the web app (`src/lib/track.ts`). The internal `events` table gets the
+same names `track()` writes (`signup_completed`, `card_viewed`, `card_action`, …). PostHog
+gets the spec product events `productEvent()` sends, with the same properties:
+`registration_completed`, `profile_viewed`, `profile_saved` / `profile_interested` /
+`profile_rejected`, `match_created` (one event per participant), `chat_opened` and
+`message_sent`. Every PostHog event carries `user_id`, `user_role`, `is_test_user: false` and
+keeps the person properties `user_role`, `is_test_user` and `registration_date` current, so
+bots show up on the dashboard like real users. A repeated swipe with the same action sends
+no event, as in the app.
 
 ## Datasets
 

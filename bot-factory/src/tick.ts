@@ -260,6 +260,9 @@ export async function runTick(
         custom_industry: false,
         custom_industries: [],
       });
+      await tracker.product("registration_completed", {
+        created_at: new Date().toISOString(),
+      });
       newInvestor = { bot, tracker, cardId };
       investors.push({
         id: cardId,
@@ -326,6 +329,11 @@ export async function runTick(
           b: orchestratorCardId,
         });
         if (peerMatch) {
+          await mirrorMatch(
+            newInvestor.tracker,
+            orchestratorTracker,
+            peerMatch,
+          );
           result.matches += 1;
           await sendMessage(
             orchestrator,
@@ -340,7 +348,6 @@ export async function runTick(
             pick(PEER_INVESTOR_LINES, seed),
           );
           result.messages += 2;
-          await mirrorMatch(newInvestor.tracker, peerMatch);
         }
       }
     } catch (error) {
@@ -370,6 +377,9 @@ export async function runTick(
         role: "founder",
         custom_industry: false,
         industry: draft.card.industry,
+      });
+      await tracker.product("registration_completed", {
+        created_at: new Date().toISOString(),
       });
 
       const ownCard = {
@@ -462,6 +472,7 @@ export async function runTick(
         investorId: orchestratorCardId,
       });
       if (withOrchestrator) {
+        await mirrorMatch(orchestratorTracker, tracker, withOrchestrator);
         matchIds.push(withOrchestrator.id);
         await sendMessage(
           bot,
@@ -476,7 +487,6 @@ export async function runTick(
           pick(INVESTOR_LINES, seed),
         );
         result.messages += 2;
-        await mirrorMatch(orchestratorTracker, withOrchestrator);
       }
 
       // Founder ↔ founder networking: log in as an earlier bot founder and let it
@@ -542,6 +552,7 @@ export async function runTick(
               b: peerRow.id,
             });
             if (peerMatch && !matchIds.includes(peerMatch.id)) {
+              await mirrorMatch(peerTracker, tracker, peerMatch);
               matchIds.push(peerMatch.id);
               await sendMessage(
                 bot,
@@ -556,7 +567,6 @@ export async function runTick(
                 pick(PEER_FOUNDER_LINES, seed),
               );
               result.messages += 2;
-              await mirrorMatch(peerTracker, peerMatch);
             }
             peer = { bot: peerBot, tracker: peerTracker, row: peerRow };
           } catch (error) {
