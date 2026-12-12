@@ -1,0 +1,122 @@
+[
+  {
+    "id": "2026-retainly",
+    "name": "Retainly",
+    "description": "Retainly is a platform where AI-first startups can track their paid users and keep them from abandoning the app.",
+    "author": "Akim Sagatzhan",
+    "bio": "18 yo future NU undergrad from Almaty, love matcha",
+    "website": "",
+    "github": "",
+    "demo": "",
+    "logo": "",
+    "cohort": "incubator"
+  },
+  {
+    "id": "2026-docsify",
+    "name": "Docsify",
+    "description": "Invoices, acts, waybills and contracts in Excel/PDF in a few minutes. Company details, clients, signing and sending links, all in one place.",
+    "author": "Dulat Zhanbyrshyn",
+    "bio": "NU CS Junior passionate about tech and founder's life",
+    "website": "",
+    "github": "",
+    "demo": "",
+    "logo": "",
+    "cohort": "incubator"
+  },
+  {
+    "id": "2026-entprep",
+    "name": "ENTprep",
+    "description": "Free web and mobile app for UNT (ENT) exam preparation in Kazakhstan: 33,000+ questions across 13 subjects, topic breakdowns by the official specification and full exam simulation. An alternative to paid prep courses for 300-400 thousand students a year.",
+    "author": "Adlet Seitenov",
+    "bio": "from Aksay",
+    "website": "",
+    "github": "",
+    "demo": "",
+    "logo": "",
+    "cohort": "incubator"
+  },
+  {
+    "id": "2026-aqypos",
+    "name": "AqyPOS (order.kz)",
+    "description": "AqyPOS is a cloud POS and management platform for cafes and restaurants in Kazakhstan, combining register, accounting, inventory, menu and an advanced loyalty system in one product, with a consumer ordering layer at order.kz.",
+    "author": "Maksim Kossov",
+    "bio": "A person who connected their body to the internet directly",
+    "website": "",
+    "github": "",
+    "demo": "",
+    "logo": "",
+    "cohort": "incubator"
+  },
+  {
+    "id": "2026-budgetbeam",
+    "name": "BudgetBeam",
+    "description": "BudgetBeam is a mobile app for personal budgeting: savings goals, budgets shared with family or a partner, expenses logged by voice, text or a home-screen widget, and an AI advisor that suggests where to cut back.",
+    "author": "Sanzhar Umirbayev",
+    "bio": "NU CS student and fullstack intern (React/FastAPI), now building BudgetBeam",
+    "website": "",
+    "github": "",
+    "demo": "",
+    "logo": "",
+    "cohort": "incubator"
+  },
+  {
+    "id": "2026-coattails",
+    "name": "Coattails",
+    "description": "Coattails is an AI-native equity research platform that turns market data, SEC filings, insider trades, 13F holdings, news and fundamentals into fast, evidence-backed investment insights with watchlists, screeners and an AI research assistant.",
+    "author": "Yerassyl Satymbekov",
+    "bio": "NU student, I love coding, gaming and table tennis",
+    "website": "",
+    "github": "",
+    "demo": "",
+    "logo": "",
+    "cohort": "incubator"
+  },
+  {
+    "id": "2026-tenet",
+    "name": "Tenet",
+    "description": "Tenet is an AI meeting notetaker that records Google Meet, Zoom and Teams calls without a bot joining, then builds a summary of key points, decisions and action items where every point links back to the exact moment it was said.",
+    "author": "Bekasyl Sarsenbay",
+    "bio": "UI/UX designer who built a technical startup at nFactorial",
+    "website": "",
+    "github": "",
+    "demo": "",
+    "logo": "",
+    "cohort": "incubator"
+  },
+  {
+    "id": "2026-rivalscope",
+    "name": "Rivalscope",
+    "description": "Rivalscope is a competitive intelligence tool for SaaS founders and sales teams: it tracks competitor sites for pricing and feature changes, pulls complaints from G2 and Trustpilot, and turns it into an AI battle card and sales playbook.",
+    "author": "Mansur Zhiger",
+    "bio": "17-year-old self-taught full-stack developer and indie founder from Almaty",
+    "website": "",
+    "github": "",
+    "demo": "",
+    "logo": "",
+    "cohort": "incubator"
+  },
+  {
+    "id": "2026-otclick",
+    "name": "Otclick",
+    "description": "Otclick is a browser extension that fills company and ATS job-application forms with answers drafted from your profile, resume and the job description. You review every field and submit yourself.",
+    "author": "Nurmukhamed Ashekey",
+    "bio": "AI engineer, founder of Otclick.org",
+    "website": "",
+    "github": "",
+    "demo": "",
+    "logo": "",
+    "cohort": "incubator"
+  },
+  {
+    "id": "2026-lullaby",
+    "name": "Lullaby",
+    "description": "Lullaby is a one-handed, dark-mode night-shift companion for parents of newborns: track feeds, sleep and diapers in one tap at 3am and get calm, reassuring answers to night-time worries.",
+    "author": "Dimash Abdyken",
+    "bio": "Software Engineer",
+    "website": "",
+    "github": "",
+    "demo": "",
+    "logo": "",
+    "cohort": "incubator"
+  }
+]

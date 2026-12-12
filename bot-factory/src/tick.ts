@@ -1,3 +1,4 @@
+import nfactorial2026 from "../data/nfactorial-2026.json" with { type: "json" };
 import nfactorialData from "../data/nfactorial-2025.json" with { type: "json" };
 import realData from "../data/real-startups.json" with { type: "json" };
 import { loginBot, signUpOrLogin, type Bot } from "./bot.js";
@@ -141,6 +142,7 @@ export async function runTick(
   options: { dryRun?: boolean; limit?: number } = {},
 ): Promise<TickResult> {
   const founders = [
+    ...(nfactorial2026 as unknown as ProjectRow[]),
     ...(nfactorialData as unknown as ProjectRow[]),
     ...(realData as unknown as ProjectRow[]),
   ];
@@ -230,8 +232,11 @@ export async function runTick(
   // Peer matching needs to log in as a founder created from a dataset row, so keep
   // the dataset row indexed by the card name the seeder produced.
   const projectsByName = new Map<string, ProjectRow>();
+  // The dataset can list one project twice (Megan is 2025-2 and 2025-23). The seeder
+  // creates the first one, so keep the first row to recover the right bot email.
   for (const project of founders) {
-    projectsByName.set(normalizeName(project.name), project);
+    const key = normalizeName(project.name);
+    if (!projectsByName.has(key)) projectsByName.set(key, project);
   }
   const createdFounders = new Map<string, { bot: Bot; tracker: Tracker }>();
 
