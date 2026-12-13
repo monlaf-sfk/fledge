@@ -1,11 +1,16 @@
-import nfactorial2026 from "../data/nfactorial-2026.json" with { type: "json" };
-import nfactorialData from "../data/nfactorial-2025.json" with { type: "json" };
-import realData from "../data/real-startups.json" with { type: "json" };
 import { loginAccount, signUpOrLogin, type AccountSession } from "./session.js";
+import {
+  normalizeName,
+  projectEmail,
+  type InvestorRow,
+  type StartupRow,
+} from "./accounts.js";
+import { FOUNDER_PROJECTS } from "./datasets.js";
 import { createPosthog, createTracker, type Tracker } from "./events.js";
 import type { Config } from "./env.js";
+import { errorText, isRateLimit } from "./errors.js";
 import { fitScore, founderFit, investorFit } from "./fit.js";
-import { pick, slug } from "./hash.js";
+import { pick } from "./hash.js";
 import { ensureInvestorCard, ensureStartupCard } from "./onboard.js";
 import {
   investorFromIndex,
@@ -22,27 +27,6 @@ import {
   sendMessage,
   swipeCard,
 } from "./simulate.js";
-
-type StartupRow = {
-  id: string;
-  owner_id: string | null;
-  name: string;
-  industry: string;
-  stage: string;
-  geography: string;
-  funding_target_usd: number;
-};
-
-type InvestorRow = {
-  id: string;
-  owner_id: string | null;
-  display_name: string;
-  industries: string[];
-  stages: string[];
-  geographies: string[];
-  ticket_min_usd: number;
-  ticket_max_usd: number;
-};
 
 type InvestorLike = Pick<
   InvestorRow,
@@ -85,14 +69,6 @@ const PEER_INVESTOR_LINES = [
   "Useful to know who else is active here. Want to keep each other in the loop?",
 ];
 
-function errorText(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
-
-function isRateLimit(error: unknown): boolean {
-  return /rate limit|too many|429/i.test(errorText(error));
-}
-
 function investorLike(row: InvestorRow | undefined): InvestorLike {
   if (row) return row;
   return {
@@ -102,14 +78,6 @@ function investorLike(row: InvestorRow | undefined): InvestorLike {
     ticket_min_usd: ORCHESTRATOR.card.ticket_min_usd,
     ticket_max_usd: ORCHESTRATOR.card.ticket_max_usd,
   };
-}
-
-function projectEmail(project: ProjectRow, domain: string): string {
-  return `bot-${slug(project.id)}@${domain}`;
-}
-
-function normalizeName(name: string): string {
-  return name.trim().toLowerCase();
 }
 
 // Existing investor cards are seeded personas created by an earlier run. The display
@@ -141,11 +109,7 @@ export async function runTick(
   config: Config,
   options: { dryRun?: boolean; limit?: number } = {},
 ): Promise<TickResult> {
-  const founders = [
-    ...(nfactorial2026 as unknown as ProjectRow[]),
-    ...(nfactorialData as unknown as ProjectRow[]),
-    ...(realData as unknown as ProjectRow[]),
-  ];
+  const founders = FOUNDER_PROJECTS;
   const limit = Math.max(1, Math.min(options.limit ?? config.dailyCount, 10));
 
   if (options.dryRun) {

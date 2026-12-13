@@ -37,6 +37,39 @@ keeps the person properties `user_role`, `is_test_user` and `registration_date` 
 accounts show up on the dashboard like real users. A repeated swipe with the same action sends
 no event, as in the app.
 
+## Daily returning activity
+
+`tick` only creates new accounts; it does not bring earlier ones back. `activity` does that:
+it signs existing accounts in again, records a couple of card views on the opposite side of the
+feed and one `pass` / `save` on a card that has never been swiped. It never sends an
+`Interested` swipe, so daily activity cannot create matches or hide incoming likes.
+
+Every account account is recoverable without stored credentials:
+
+- founder accounts: the dataset row (matched by card name) → `<account-slug>@<domain>`
+- investor accounts: the persona display name (matched by card index) → `inv-<index>@<domain>`
+- the orchestrator: `orchestrator@<domain>`
+
+Accounts are spread over a fixed number of **buckets** by a hash of the email. Each
+`/api/activity` invocation processes one bucket, so the account population signs in across the
+day instead of all at once. Slices are capped by `ACTIVITY_LIMIT` because Supabase
+allows roughly 30 sign-in requests per 5 minutes per IP.
+
+Local runs:
+
+```bash
+npm run activity                    # the bucket for the current UTC hour
+npm run activity -- --bucket=3      # a specific bucket
+npm run activity -- --all           # every bucket, five minutes apart
+```
+
+`--all` waits five minutes between buckets by default so a backfill does not trip the auth
+rate limit. Override with `--delay-ms=`; pass `--delay-ms=0` only when the account count is
+small.
+
+Founder cards are matched back to the dataset by name, so renaming an account's card, deleting
+its account or changing `SEED_PASSWORD_SECRET` makes that account unreachable for activity.
+
 ## Datasets
 
 | File                        | Source                                                     | How to refresh                  |
@@ -95,21 +128,31 @@ no mail is sent. If you turn confirmation on, these addresses cannot be verified
 
 ## Deploy on Vercel (Hobby)
 
-Vercel Hobby allows **one cron run per day**, at some point inside the scheduled hour. That
-is exactly the "a couple of accounts per day" cadence.
+Vercel Hobby allows one cron run per **job** per day, but a project may have up to 100 jobs
+and each one can run at a different hour. `vercel.json` registers:
+
+- `GET /api/tick` at `0 8 * * *` — seeds today's new accounts.
+- `GET /api/activity` at `0 9 … 0 18 * * *` — ten jobs, one per bucket, so every account signs
+  in again over the day.
 
 1. Push this folder as its own repository, or import the repo and set **Root Directory** to
    `backend`.
 2. Add the env vars from `.env.example` in Project Settings.
-3. Deploy. `vercel.json` registers `GET /api/tick` at `0 9 * * *` (UTC).
-4. Set `CRON_SECRET`; Vercel sends it as `Authorization: Bearer …` and the handler rejects
+3. Deploy. Keep the number of `/api/activity` cron jobs equal to `ACTIVITY_BUCKETS`
+   (ten by default). Hobby fires each job somewhere inside its scheduled hour, which is
+   exactly the spread we need.
+4. Set `CRON_SECRET`; Vercel sends it as `Authorization: Bearer …` and the handlers reject
    anything else.
 
 Manual run:
 
 ```bash
-curl -H "Authorization: Bearer $CRON_SECRET" https://<project>.vercel.app/api/tick
+curl -H "Authorization: Bearer $CRON_SECRET" "https://<project>.vercel.app/api/activity?bucket=3"
 ```
+
+At full seed (~130 accounts) ten buckets hold ~13 accounts each, under `ACTIVITY_LIMIT=15`.
+Raising the account count past `buckets × limit` needs more cron jobs (or a higher limit) or the
+extra accounts are skipped that day.
 
 ## Safety notes
 

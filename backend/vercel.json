@@ -1,7 +1,20 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "crons": [{ "path": "/api/tick", "schedule": "0 9 * * *" }],
+  "crons": [
+    { "path": "/api/tick", "schedule": "0 8 * * *" },
+    { "path": "/api/activity", "schedule": "0 9 * * *" },
+    { "path": "/api/activity", "schedule": "0 10 * * *" },
+    { "path": "/api/activity", "schedule": "0 11 * * *" },
+    { "path": "/api/activity", "schedule": "0 12 * * *" },
+    { "path": "/api/activity", "schedule": "0 13 * * *" },
+    { "path": "/api/activity", "schedule": "0 14 * * *" },
+    { "path": "/api/activity", "schedule": "0 15 * * *" },
+    { "path": "/api/activity", "schedule": "0 16 * * *" },
+    { "path": "/api/activity", "schedule": "0 17 * * *" },
+    { "path": "/api/activity", "schedule": "0 18 * * *" }
+  ],
   "functions": {
-    "api/tick.ts": { "maxDuration": 60 }
+    "api/tick.ts": { "maxDuration": 60 },
+    "api/activity.ts": { "maxDuration": 60 }
   }
 }

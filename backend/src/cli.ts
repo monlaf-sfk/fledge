@@ -1,4 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
+import { setTimeout as sleep } from "node:timers/promises";
+import { runActivity } from "./activity.js";
 import { loadConfig } from "./env.js";
 import { runTick } from "./tick.js";
 
@@ -17,16 +19,30 @@ function loadEnvFiles(): void {
   }
 }
 
+function numberFlag(args: string[], name: string): number | undefined {
+  const arg = args.find((item) => item.startsWith(`--${name}=`));
+  if (!arg) return undefined;
+  const parsed = Number.parseInt(arg.slice(arg.indexOf("=") + 1), 10);
+  return Number.isFinite(parsed) ? parsed : undefined;
+}
+
 function usage(): void {
   console.log(`Usage:
   npm run tick -- [--limit=N] [--dry-run]
   npm run plan
+  npm run activity -- [--bucket=N] [--buckets=N] [--limit=N] [--all] [--delay-ms=N]
 
   plan      print the first cards in the dataset (no network, no writes). It does not
             check what is already seeded; tick skips cards that already exist.
   tick      create accounts, cards, swipes, matches, messages and battle votes
-  --limit   how many founders this run creates (default SEED_DAILY_COUNT)
-  --dry-run skip every write and only print the plan`);
+  activity  sign existing accounts back in and record their daily views
+  --limit   tick: how many founders to create (default SEED_DAILY_COUNT);
+            activity: sign-in cap per invocation (default ACTIVITY_LIMIT)
+  --dry-run skip every write and only print the plan
+  --bucket  activity: which slice of accounts to process (default: current UTC hour)
+  --buckets activity: number of slices (default ACTIVITY_BUCKETS)
+  --all     activity: run every bucket in this process; pair with --delay-ms=300000
+            to stay under the Supabase sign-in rate limit`);
 }
 
 async function main(): Promise<void> {
@@ -35,20 +51,47 @@ async function main(): Promise<void> {
     usage();
     return;
   }
-  if (command !== "tick" && command !== "plan") {
+  if (command !== "tick" && command !== "plan" && command !== "activity") {
     usage();
     process.exitCode = 1;
     return;
   }
 
-  const dryRun = command === "plan" || rest.includes("--dry-run");
-  const limitArg = rest.find((arg) => arg.startsWith("--limit="));
-  const limit = limitArg
-    ? Number.parseInt(limitArg.split("=")[1], 10)
-    : undefined;
-
   loadEnvFiles();
   const config = loadConfig();
+
+  if (command === "activity") {
+    const buckets = numberFlag(rest, "buckets");
+    const limit = numberFlag(rest, "limit");
+
+    if (rest.includes("--all")) {
+      const total = buckets ?? config.activityBuckets;
+      const delay = numberFlag(rest, "delay-ms") ?? 300_000;
+      const results = [];
+      for (let bucket = 0; bucket < total; bucket += 1) {
+        results.push(
+          await runActivity(config, { bucket, buckets: total, limit }),
+        );
+        if (delay > 0 && bucket < total - 1) await sleep(delay);
+      }
+      console.log(JSON.stringify(results, null, 2));
+      if (results.some((result) => result.errors.length > 0))
+        process.exitCode = 1;
+      return;
+    }
+
+    const result = await runActivity(config, {
+      bucket: numberFlag(rest, "bucket"),
+      buckets,
+      limit,
+    });
+    console.log(JSON.stringify(result, null, 2));
+    if (result.errors.length > 0) process.exitCode = 1;
+    return;
+  }
+
+  const dryRun = command === "plan" || rest.includes("--dry-run");
+  const limit = numberFlag(rest, "limit");
   const result = await runTick(config, { dryRun, limit });
   console.log(JSON.stringify(result, null, 2));
   if (result.errors.length > 0) process.exitCode = 1;
