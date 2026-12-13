@@ -44,42 +44,48 @@ export function projectEmail(project: ProjectRow, domain: string): string {
   return `bot-${slug(project.id)}@${domain}`;
 }
 
-// The seeder numbers investors from the current card count, so the first seeded investor
-// can be inv-11 (demo rows are present) rather than inv-1. Persona display names repeat,
-// so map real cards to indices in creation order: the k-th card with a given name was
-// created by the k-th index that produces that name.
+// The seeder numbers investors by the number of cards present when the account is created,
+// so an account's index is its position in the investor-card creation order (minus one), and
+// real user cards created in between consume positions too. Display names are
+// deterministic, so recover the index by aligning each card's creation position with the
+// persona name at that index. The offset covers demo rows that were deleted after the
+// accounts were created.
 function investorCards(
   investors: InvestorRow[],
   domain: string,
 ): { email: string; ownerId: string }[] {
-  const real = investors
-    .filter((row) => row.owner_id !== null)
+  const sorted = investors
     .slice()
     .sort((a, b) => (a.created_at ?? "").localeCompare(b.created_at ?? ""));
-  if (real.length === 0) return [];
 
-  // AccountSession investors were created with index = number of cards at that moment. The demo
-  // rows and the orchestrator came first, so the smallest seeded index is
-  // demoCount + 1 = totalCards - realCards + 1. Scanning from there avoids matching a
-  // persona name that also exists at a low index.
-  const firstIndex = investors.length - real.length + 1;
-  const span = Math.max(40, real.length * 2 + 10);
-  const indicesByName = new Map<string, number[]>();
-  for (let index = firstIndex; index < firstIndex + span; index += 1) {
-    const displayName = investorFromIndex(index).card.display_name;
-    const indices = indicesByName.get(displayName) ?? [];
-    indices.push(index);
-    indicesByName.set(displayName, indices);
+  const matches = (row: InvestorRow, offset: number) => {
+    if (row.owner_id === null) return false;
+    const position = sorted.indexOf(row);
+    const index = position + offset;
+    if (index < 1) return false;
+    return investorFromIndex(index).card.display_name === row.display_name;
+  };
+
+  let bestOffset = 0;
+  let bestScore = -1;
+  for (let offset = 0; offset <= 40; offset += 1) {
+    let score = 0;
+    for (const row of sorted) if (matches(row, offset)) score += 1;
+    if (score > bestScore) {
+      bestScore = score;
+      bestOffset = offset;
+    }
   }
 
   const out: { email: string; ownerId: string }[] = [];
-  for (const row of real) {
-    const index = indicesByName.get(row.display_name)?.shift();
-    if (index === undefined) continue;
-    out.push({
-      email: `inv-${index}@${domain}`,
-      ownerId: row.owner_id as string,
-    });
+  for (let position = 0; position < sorted.length; position += 1) {
+    const row = sorted[position];
+    if (row.owner_id === null) continue;
+    const index = position + bestOffset;
+    if (index < 1) continue;
+    if (investorFromIndex(index).card.display_name !== row.display_name)
+      continue;
+    out.push({ email: `inv-${index}@${domain}`, ownerId: row.owner_id });
   }
   return out;
 }
