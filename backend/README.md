@@ -42,7 +42,9 @@ no event, as in the app.
 `tick` only creates new accounts; it does not bring earlier ones back. `activity` does that:
 it signs existing accounts in again, records a couple of card views on the opposite side of the
 feed and one `pass` / `save` on a card that has never been swiped. It never sends an
-`Interested` swipe, so daily activity cannot create matches or hide incoming likes.
+`Interested` swipe, so daily activity cannot create matches or hide incoming likes. Each
+session also sends one backend `$pageview` to `/discover`, because PostHog's web-analytics
+active-users metric only counts pageviews and accounts never open the app UI.
 
 Every account account is recoverable without stored credentials:
 
@@ -50,10 +52,11 @@ Every account account is recoverable without stored credentials:
 - investor accounts: the persona display name (matched by card index) → `inv-<index>@<domain>`
 - the orchestrator: `orchestrator@<domain>`
 
-Accounts are spread over a fixed number of **buckets** by a hash of the email. Each
-`/api/activity` invocation processes one bucket, so the account population signs in across the
-day instead of all at once. Slices are capped by `ACTIVITY_LIMIT` because Supabase
-allows roughly 30 sign-in requests per 5 minutes per IP.
+Accounts are spread over a fixed number of **buckets** by contiguous slices of the
+email-sorted list. Each `/api/activity` invocation processes one bucket, so the account
+population signs in across the day instead of all at once. Slices are capped by
+`ACTIVITY_LIMIT` because Supabase allows roughly 30 sign-in requests per 5 minutes per
+IP.
 
 Local runs:
 

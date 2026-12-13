@@ -23,6 +23,11 @@ export type ProductEvent =
   | "chat_opened"
   | "message_sent";
 
+// Managed sessions act directly on Supabase and never open the app UI, so PostHog never sees a
+// browser pageview. Web analytics (and its "active users" metric) is pageview-based, so
+// send one backend pageview per session to the page the account is simulating.
+const APP_URL = "https://fledge-theta.vercel.app";
+
 export type Tracker = {
   userId: string;
   role: Role;
@@ -31,6 +36,8 @@ export type Tracker = {
   track(name: EventName, props?: Record<string, unknown>): Promise<void>;
   // Sends one product event to PostHog for this account, like the app's productEvent().
   product(event: ProductEvent, props?: Record<string, unknown>): Promise<void>;
+  // Backend pageview, so web analytics counts this session as an active user.
+  pageview(path?: string): Promise<void>;
 };
 
 export function createPosthog(key: string, host: string): PostHog | null {
@@ -42,7 +49,7 @@ async function capture(
   posthog: PostHog | null,
   userId: string,
   role: Role,
-  event: ProductEvent,
+  event: ProductEvent | "$pageview",
   props: Record<string, unknown>,
   registeredAt: string | null,
 ): Promise<void> {
@@ -102,6 +109,22 @@ export function createTracker(
     },
     async product(event, props = {}) {
       await capture(posthog, userId, role, event, props, await registration());
+    },
+    async pageview(path = "/discover") {
+      const url = new URL(path, APP_URL);
+      await capture(
+        posthog,
+        userId,
+        role,
+        "$pageview",
+        {
+          $current_url: url.toString(),
+          $host: url.host,
+          $pathname: url.pathname,
+          $referrer: "$direct",
+        },
+        await registration(),
+      );
     },
   };
 }

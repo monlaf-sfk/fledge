@@ -213,6 +213,7 @@ export async function runActivity(
       "investor",
       posthog,
     );
+    await orchestratorTracker.pageview("/discover");
     const orchestratorLike =
       investors.find((row) => row.owner_id === orchestrator.userId) ??
       ORCHESTRATOR.card;
@@ -294,6 +295,7 @@ export async function runActivity(
       }
 
       try {
+        await tracker.pageview("/discover");
         const acted = await runAccountSession(
           account,
           tracker,
