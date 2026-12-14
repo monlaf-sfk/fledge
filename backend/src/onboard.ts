@@ -69,7 +69,9 @@ export async function ensureStartupCard(
         return again.data.id;
       }
     }
-    throw new Error(`startup insert failed for ${account.email}: ${error.message}`);
+    throw new Error(
+      `startup insert failed for ${account.email}: ${error.message}`,
+    );
   }
 
   await ensureStartupPrivate(account, data.id, draft.private);

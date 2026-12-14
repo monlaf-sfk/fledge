@@ -85,7 +85,8 @@ export async function swipeCard(
     },
     { onConflict: `actor_id,${column}` },
   );
-  if (error) throw new Error(`swipe failed for ${account.email}: ${error.message}`);
+  if (error)
+    throw new Error(`swipe failed for ${account.email}: ${error.message}`);
 
   if (before?.action === action) return;
   await tracker.track("card_action", {
@@ -137,7 +138,7 @@ export async function findMatch(
 
 // The database trigger already wrote match_created to events. Send the PostHog event
 // for both participants, like the app, and only when this swipe created a fresh match.
-// `initiator` is the account whose Interested swipe completed the match.
+// `initiator` is the session whose Interested swipe completed the match.
 export async function mirrorMatch(
   initiator: Tracker,
   other: Tracker,
@@ -176,7 +177,7 @@ export async function sendMessage(
   body: string,
 ): Promise<void> {
   const text = body.slice(0, 2000);
-  // A real user opens the chat before writing.
+  // A user opens the chat before writing.
   const match = await matchInfo(tracker, matchId);
   await tracker.product("chat_opened", {
     match_id: matchId,
@@ -187,7 +188,9 @@ export async function sendMessage(
     .from("messages")
     .insert({ match_id: matchId, sender_id: account.userId, body: text });
   if (error)
-    throw new Error(`message insert failed for ${account.email}: ${error.message}`);
+    throw new Error(
+      `message insert failed for ${account.email}: ${error.message}`,
+    );
   await tracker.track("message_sent", {
     match_id: matchId,
     length: text.length,
@@ -213,7 +216,9 @@ export async function sendMessage(
   });
 }
 
-export async function ensureBattle(account: AccountSession): Promise<string | null> {
+export async function ensureBattle(
+  account: AccountSession,
+): Promise<string | null> {
   const { data, error } = await account.client.rpc("ensure_startup_battle");
   if (error) {
     console.error(`ensure_startup_battle failed: ${error.message}`);

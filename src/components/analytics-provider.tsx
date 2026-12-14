@@ -20,15 +20,26 @@ function ensureInit() {
   return true;
 }
 
-export function AnalyticsProvider({ user }: { user?: { id: string; role: string; isTest: boolean } | null }) {
+export function AnalyticsProvider({
+  user,
+}: {
+  user?: { id: string; role: string; isTest: boolean; createdAt?: string | null } | null;
+}) {
   const id = user?.id;
   const role = user?.role;
   const isTest = user?.isTest;
+  const createdAt = user?.createdAt;
 
   useEffect(() => {
     if (!ensureInit()) return;
-    if (id) posthog.identify(id, { user_role: role, is_test_user: Boolean(isTest), role, is_test: isTest });
-  }, [id, role, isTest]);
+    if (id) {
+      posthog.identify(
+        id,
+        { user_role: role, is_test_user: Boolean(isTest), role, is_test: isTest },
+        createdAt ? { registration_date: createdAt } : undefined,
+      );
+    }
+  }, [id, role, isTest, createdAt]);
 
   return null;
 }

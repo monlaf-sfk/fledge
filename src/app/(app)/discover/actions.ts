@@ -20,7 +20,7 @@ export async function swipe(
   const { d } = await getDictionary();
   if (!ACTIONS.includes(action)) return { error: d.discover.unknownAction };
   if (!TARGET_KINDS.includes(targetKind)) return { error: d.discover.unknownAction };
-  const { supabase, userId, role, ownCardId, isTest } = await requireOnboarded();
+  const { supabase, userId, role, ownCardId, isTest, createdAt } = await requireOnboarded();
 
   // The target kind, not the account role, decides which column receives the swipe.
   // This is what allows founder ↔ founder and investor ↔ investor cards in the feed.
@@ -41,11 +41,11 @@ export async function swipe(
   if (error) return { error: error.message };
 
   const repeated = before?.action === action;
-  const me = { role, is_test: isTest, created_at: null };
+  const me = { role, is_test: isTest, created_at: createdAt };
   const targetRole = targetKind === "investor" ? "investor" : "founder";
   const { data: target } = await supabase
     .from(targetKind === "investor" ? "investor_profiles" : "startups")
-    .select("owner_id")
+    .select("owner_id, is_demo")
     .eq("id", targetId)
     .maybeSingle();
 
@@ -66,6 +66,7 @@ export async function swipe(
         target_role: targetRole,
         target_user_id: target?.owner_id ?? null,
         target_profile_id: targetId,
+        is_demo_target: Boolean(target?.is_demo),
         direction: `${role}_to_${targetRole}`,
         fit_score: Math.max(0, Math.min(100, Math.round(score) || 0)),
       },
@@ -123,7 +124,7 @@ export async function trackCardView(
   position: number,
   targetKind: SwipeTargetKind,
 ) {
-  const { supabase, userId, role, isTest } = await requireOnboarded();
+  const { supabase, userId, role, isTest, createdAt } = await requireOnboarded();
   const fit = Math.max(0, Math.min(100, Math.round(score) || 0));
   await track(supabase, userId, "card_viewed", {
     target_kind: targetKind,
@@ -134,7 +135,7 @@ export async function trackCardView(
   const targetRole = targetKind === "investor" ? "investor" : "founder";
   const { data: target } = await supabase
     .from(targetKind === "investor" ? "investor_profiles" : "startups")
-    .select("owner_id")
+    .select("owner_id, is_demo")
     .eq("id", targetId)
     .maybeSingle();
   await productEvent(
@@ -147,10 +148,11 @@ export async function trackCardView(
       target_role: targetRole,
       target_user_id: target?.owner_id ?? null,
       target_profile_id: targetId,
+      is_demo_target: Boolean(target?.is_demo),
       direction: `${role}_to_${targetRole}`,
       fit_score: fit,
       position: Math.max(0, Math.round(position) || 0),
     },
-    { role, is_test: isTest, created_at: null },
+    { role, is_test: isTest, created_at: createdAt },
   );
 }

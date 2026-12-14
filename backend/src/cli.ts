@@ -34,8 +34,8 @@ function usage(): void {
 
   plan      print the first cards in the dataset (no network, no writes). It does not
             check what is already seeded; tick skips cards that already exist.
-  tick      create accounts, cards, swipes, matches, messages and battle votes
-  activity  sign existing accounts back in and record their daily views
+  tick      seed accounts, cards, swipes, matches, messages and battle votes
+  activity  sign existing managed accounts back in and record their daily views
   --limit   tick: how many founders to create (default SEED_DAILY_COUNT);
             activity: sign-in cap per invocation (default ACTIVITY_LIMIT)
   --dry-run skip every write and only print the plan

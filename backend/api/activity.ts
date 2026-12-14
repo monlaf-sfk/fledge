@@ -2,7 +2,7 @@ import { runActivity } from "../src/activity.js";
 import { loadConfig } from "../src/env.js";
 
 // Returning sessions. The project registers one cron per bucket (vercel.json), so
-// managed accounts signs in again over several hours without tripping the
+// managed accounts sign in across several hours without tripping the
 // ~30 sign-in requests per 5 minutes per IP limit.
 export const maxDuration = 60;
 

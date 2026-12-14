@@ -1,14 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useEffect } from "react";
 import { signIn, type AuthState } from "@/app/auth/actions";
+import { resetAnalytics } from "@/components/analytics-provider";
 import { Field, FormAlert } from "@/components/auth-shell";
 import { useI18n } from "@/lib/i18n/client";
 
 export function LoginForm({ next, linkError, signedOut }: { next?: string; linkError?: boolean; signedOut?: boolean }) {
   const [state, action, pending] = useActionState<AuthState, FormData>(signIn, {});
   const { d } = useI18n();
+
+  useEffect(() => {
+    if (signedOut) resetAnalytics();
+  }, [signedOut]);
 
   return (
     <form action={action} className="space-y-5" noValidate>

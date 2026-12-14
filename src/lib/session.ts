@@ -12,6 +12,7 @@ export type Session = {
   role: Role;
   isAdmin: boolean;
   isTest: boolean;
+  createdAt: string | null;
   // id of the user's own startup (founder) or investor profile (investor); null until onboarding
   ownCardId: string | null;
 };
@@ -26,7 +27,7 @@ export const requireSession = cache(async (): Promise<Session> => {
 
   // One round trip: profile and both possible own cards in parallel.
   const [{ data: profile }, { data: startup }, { data: investor }] = await Promise.all([
-    supabase.from("profiles").select("full_name, avatar_url, role, is_admin, is_test").eq("id", user.id).single(),
+    supabase.from("profiles").select("full_name, avatar_url, role, is_admin, is_test, created_at").eq("id", user.id).single(),
     supabase.from("startups").select("id").eq("owner_id", user.id).maybeSingle(),
     supabase.from("investor_profiles").select("id").eq("owner_id", user.id).maybeSingle(),
   ]);
@@ -44,6 +45,7 @@ export const requireSession = cache(async (): Promise<Session> => {
     role,
     isAdmin: Boolean(profile.is_admin),
     isTest: Boolean(profile.is_test),
+    createdAt: profile.created_at ?? null,
     ownCardId: own?.id ?? null,
   };
 });

@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { PostHog } from "posthog-node";
 import type { Role } from "./session.js";
@@ -23,10 +24,33 @@ export type ProductEvent =
   | "chat_opened"
   | "message_sent";
 
-// Managed sessions act directly on Supabase and never open the app UI, so PostHog never sees a
-// browser pageview. Web analytics (and its "active users" metric) is pageview-based, so
-// send one backend pageview per session to the page the account is simulating.
+// Managed sessions act directly on Supabase without opening the app UI, so PostHog
+// never sees a browser pageview. Web analytics aggregates sessions, not raw events, and
+// a session only exists for events carrying a valid UUIDv7 `$session_id`
+// (posthog.com/docs/data/sessions). The web SDK creates that id in the browser, so
+// backend jobs mint one per session and send the pageview with it.
 const APP_URL = "https://fledge-theta.vercel.app";
+
+// UUIDv7: 48-bit big-endian millisecond timestamp, then random. PostHog requires the
+// timestamp part to be at or before the first event of the session.
+function sessionId(now = Date.now()): string {
+  const bytes = randomBytes(16);
+  let rest = BigInt(now);
+  for (let index = 5; index >= 0; index -= 1) {
+    bytes[index] = Number(rest & 0xffn);
+    rest >>= 8n;
+  }
+  bytes[6] = (bytes[6] & 0x0f) | 0x70;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = bytes.toString("hex");
+  return [
+    hex.slice(0, 8),
+    hex.slice(8, 12),
+    hex.slice(12, 16),
+    hex.slice(16, 20),
+    hex.slice(20),
+  ].join("-");
+}
 
 export type Tracker = {
   userId: string;
@@ -112,6 +136,7 @@ export function createTracker(
     },
     async pageview(path = "/discover") {
       const url = new URL(path, APP_URL);
+      const session = sessionId();
       await capture(
         posthog,
         userId,
@@ -122,6 +147,7 @@ export function createTracker(
           $host: url.host,
           $pathname: url.pathname,
           $referrer: "$direct",
+          $session_id: session,
         },
         await registration(),
       );

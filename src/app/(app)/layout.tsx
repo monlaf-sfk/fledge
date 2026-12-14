@@ -8,12 +8,12 @@ import { requireSession } from "@/lib/session";
 import { getDictionary } from "@/lib/i18n/server";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  const { role, fullName, avatarUrl, ownCardId, isAdmin, isTest, userId } = await requireSession();
+  const { role, fullName, avatarUrl, ownCardId, isAdmin, isTest, createdAt, userId } = await requireSession();
   const { d } = await getDictionary();
 
   return (
     <div className="min-h-screen">
-      <AnalyticsProvider user={{ id: userId, role, isTest }} />
+      <AnalyticsProvider user={{ id: userId, role, isTest, createdAt }} />
       <header className="sticky top-0 z-40 border-b border-line bg-paper/85 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-4">
           <Logo />

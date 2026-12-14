@@ -17,8 +17,8 @@ import { recordView, swipeCard, type SwipeAction } from "./simulate.js";
 const MAX_LOGGED_PROBLEMS = 20;
 
 export type ActivityOptions = {
-  // Which slice of the accounts to process. Defaults to the current UTC hour modulo buckets,
-  // so one invocation per hour covers a different slice when the crons are hourly.
+  // Which slice of managed accounts to process. Defaults to the current UTC hour modulo
+  // buckets, so one invocation per hour covers a different slice when the crons are hourly.
   bucket?: number;
   buckets?: number;
   // Cap on sign-in requests per invocation. Supabase allows ~30 per 5 minutes per IP.
@@ -114,9 +114,10 @@ async function runAccountSession(
   }
 
   // An investor account keeps the same fit shape as its card; a missing card falls back to
-  // the orchestrator personas so the view still carries a realistic score.
+  // the orchestrator persona so the view still carries a realistic score.
   const own =
-    investors.find((row) => row.owner_id === account.userId) ?? ORCHESTRATOR.card;
+    investors.find((row) => row.owner_id === account.userId) ??
+    ORCHESTRATOR.card;
   const viewed = pickMany(startups, seed, Math.min(2, startups.length));
   for (let position = 0; position < viewed.length; position += 1) {
     const row = viewed[position];
@@ -283,7 +284,7 @@ export async function runActivity(
         posthog,
       );
 
-      // The email and the card name are both derived values. If a real card reused a
+      // The email and the card name are both derived values. If a user card reused a
       // persona or dataset name, never record activity under the wrong account.
       if (candidate.ownerId !== null && account.userId !== candidate.ownerId) {
         result.skipped += 1;

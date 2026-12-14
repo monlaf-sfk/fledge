@@ -27,7 +27,7 @@ export type InvestorRow = {
 
 // One existing managed account, recoverable from the public card tables plus the dataset.
 // ownerId is checked after sign-in so a real card that happens to share a name is never
-// treated as an account.
+// treated as a managed account.
 export type AccountCandidate = {
   email: string;
   role: Role;
@@ -46,10 +46,9 @@ export function projectEmail(project: ProjectRow, domain: string): string {
 
 // The seeder numbers investors by the number of cards present when the account is created,
 // so an account's index is its position in the investor-card creation order (minus one), and
-// real user cards created in between consume positions too. Display names are
-// deterministic, so recover the index by aligning each card's creation position with the
-// persona name at that index. The offset covers demo rows that were deleted after the
-// accounts were created.
+// user cards created in between consume positions too. Display names are deterministic, so
+// recover the index by aligning each card's creation position with the persona name at that
+// index. The offset covers demo rows that were deleted after the accounts were created.
 function investorCards(
   investors: InvestorRow[],
   domain: string,
@@ -108,8 +107,8 @@ export function collectAccountCandidates(
   for (const card of investorCards(investors, domain))
     push({ email: card.email, role: "investor", ownerId: card.ownerId });
 
-  // A founder account is recoverable only when its card name still matches the dataset row
-  // that produced it. Demo cards have no owner and never match a dataset name.
+  // A seeded founder account is recoverable only when its card name still matches the
+  // dataset row that produced it. Demo cards have no owner and never match a dataset name.
   const projectsByName = new Map<string, ProjectRow>();
   for (const project of founders) {
     const key = normalizeName(project.name);

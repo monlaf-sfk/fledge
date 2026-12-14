@@ -17,7 +17,7 @@ export async function sendMessage(matchId: string, body: string): Promise<{ erro
   if (!text) return { error: d.matches.emptyMessage };
   if (text.length > 2000) return { error: d.matches.longMessage };
 
-  const { supabase, userId, role, isTest } = await requireOnboarded();
+  const { supabase, userId, role, isTest, createdAt } = await requireOnboarded();
   // RLS rejects the insert unless the user is a party of this match.
   const { error } = await supabase.from("messages").insert({ match_id: matchId, sender_id: userId, body: text });
   if (error) return { error: d.matches.sendFailed };
@@ -48,7 +48,7 @@ export async function sendMessage(matchId: string, body: string): Promise<{ erro
       // true exactly once per match: the message that makes the chat two-sided
       became_bilateral: mine === 1 && others > 0,
     },
-    { role, is_test: isTest, created_at: null },
+    { role, is_test: isTest, created_at: createdAt },
   );
   revalidatePath(`/matches/${matchId}`);
   return {};
@@ -56,7 +56,7 @@ export async function sendMessage(matchId: string, body: string): Promise<{ erro
 
 // Fired once per chat page mount from the client, so message re-renders do not repeat it.
 export async function trackChatOpened(matchId: string) {
-  const { supabase, userId, role, isTest } = await requireOnboarded();
+  const { supabase, userId, role, isTest, createdAt } = await requireOnboarded();
   const match = await matchType(supabase, matchId);
   if (!match) return;
   await productEvent(
@@ -64,6 +64,6 @@ export async function trackChatOpened(matchId: string) {
     userId,
     "chat_opened",
     { match_id: matchId, match_type: match.kind, is_demo_match: Boolean(match.is_demo) },
-    { role, is_test: isTest, created_at: null },
+    { role, is_test: isTest, created_at: createdAt },
   );
 }

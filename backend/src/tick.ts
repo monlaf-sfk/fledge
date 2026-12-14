@@ -99,7 +99,7 @@ async function investorAccountFor(
         "investor",
       );
     } catch {
-      // A real investor can share a persona name. Keep looking for an account account.
+      // Another investor can share a persona name. Keep looking for a managed account.
     }
   }
   return null;
@@ -150,7 +150,7 @@ export async function runTick(
       role,
     );
 
-  // The orchestrator is a normal investor account. It reads the public card tables
+  // The orchestrator is a regular investor account. It reads the public card tables
   // (RLS lets any signed-in user do that) and provides the second side of matches.
   const orchestrator = await signUp(
     `orchestrator@${emailDomain}`,
@@ -202,10 +202,17 @@ export async function runTick(
     const key = normalizeName(project.name);
     if (!projectsByName.has(key)) projectsByName.set(key, project);
   }
-  const createdFounders = new Map<string, { account: AccountSession; tracker: Tracker }>();
+  const createdFounders = new Map<
+    string,
+    { account: AccountSession; tracker: Tracker }
+  >();
 
   // Keep roughly one investor per three founders so the feed has both sides.
-  let newInvestor: { account: AccountSession; tracker: Tracker; cardId: string } | null = null;
+  let newInvestor: {
+    account: AccountSession;
+    tracker: Tracker;
+    cardId: string;
+  } | null = null;
   const wantedInvestors = Math.max(
     1,
     Math.ceil((startups.length + pending.length) / 3),
@@ -334,7 +341,12 @@ export async function runTick(
       );
       const draft = startupFromProject(project, email);
       const startupId = await ensureStartupCard(account, draft);
-      const tracker = createTracker(account.client, account.userId, "founder", posthog);
+      const tracker = createTracker(
+        account.client,
+        account.userId,
+        "founder",
+        posthog,
+      );
 
       await tracker.track("signup_completed", { role: "founder" });
       await tracker.track("onboarding_step", {
@@ -362,11 +374,19 @@ export async function runTick(
 
       // Pick the one-sided liker before the founder's own swipes. The founder must
       // not swipe this investor at all, or the like would stop being one-sided.
-      let liker: { account: AccountSession; tracker: Tracker; row: InvestorRow } | null = null;
+      let liker: {
+        account: AccountSession;
+        tracker: Tracker;
+        row: InvestorRow;
+      } | null = null;
       if (newInvestor) {
         const row = investors.find((item) => item.id === newInvestor?.cardId);
         if (row)
-          liker = { account: newInvestor.account, tracker: newInvestor.tracker, row };
+          liker = {
+            account: newInvestor.account,
+            tracker: newInvestor.tracker,
+            row,
+          };
       } else {
         const candidates = investors.filter(
           (row) => row.id !== orchestratorCardId && row.owner_id !== null,
@@ -459,9 +479,13 @@ export async function runTick(
       }
 
       // Founder ↔ founder networking: log in as an earlier seeded founder and let it
-      // reciprocate the Interested swipe. Only dataset-backed cards have a known
-      // account email, so real user cards are never touched.
-      let peer: { account: AccountSession; tracker: Tracker; row: StartupRow } | null = null;
+      // reciprocate the Interested swipe. Only dataset-backed cards have a deterministic
+      // managed email, so user-created cards are never touched.
+      let peer: {
+        account: AccountSession;
+        tracker: Tracker;
+        row: StartupRow;
+      } | null = null;
       const peerCandidates = startups.filter(
         (row) =>
           row.id !== startupId &&
@@ -486,7 +510,12 @@ export async function runTick(
               ));
             const peerTracker =
               reused?.tracker ??
-              createTracker(peerAccount.client, peerAccount.userId, "founder", posthog);
+              createTracker(
+                peerAccount.client,
+                peerAccount.userId,
+                "founder",
+                posthog,
+              );
 
             await recordView(
               tracker,
@@ -631,7 +660,8 @@ export async function runTick(
         .select("startup_id")
         .eq("battle_id", battleId);
       const candidate = (candidates ?? [])[0] as
-        { startup_id: string } | undefined;
+        | { startup_id: string }
+        | undefined;
       if (candidate)
         await castVote(orchestrator, battleId, candidate.startup_id);
     }

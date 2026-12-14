@@ -93,7 +93,7 @@ function pitchFor(project: ProjectRow): string {
 
 // nFactorial rows carry the logo from the projects page. Rows from the other
 // datasets usually do not, so derive an icon from the site: a GitHub owner's
-// avatar or the site's favicon. This keeps every account card from looking empty.
+// avatar or the site's favicon. This keeps every seeded card from looking empty.
 function logoFor(project: ProjectRow): string {
   if (project.logo) return project.logo;
   const url = project.website || project.demo || project.github;

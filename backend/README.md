@@ -1,25 +1,25 @@
 # Fledge backend
 
-Seeds a Fledge Supabase project with startup cards and simulates product usage so the
-feed, matches, chat and PostHog dashboards are not empty.
+Seeds a Fledge Supabase project with startup cards and schedules background product
+activity so the feed, matches, chat and PostHog dashboards stay populated.
 
-Runs on the **anon key only**. Every account is a normal user: sign-up through the Auth API,
-then writes through RLS exactly like the web app. No service-role key, nothing that
-bypasses row-level security.
+Runs on the **anon key only**. Every managed account is a normal user: sign-up through
+the Auth API, then writes through RLS exactly like the web app. No service-role key,
+nothing that bypasses row-level security.
 
 ## What a run does
 
-`tick` (one Vercel cron invocation) creates a few accounts and their history:
+`tick` (one Vercel cron invocation) seeds a few accounts and their initial activity:
 
 1. Logs in (or creates) the `orchestrator@<domain>` investor account.
 2. Reads the public card tables to see which projects are already seeded.
 3. Creates an investor account when the founder/investor ratio drops below 3:1.
 4. Creates `SEED_DAILY_COUNT` founder accounts, each with a startup card built from the dataset.
-5. Simulates browsing: `card_viewed` for a few investor and founder cards.
+5. Records browsing: `card_viewed` for a few investor and founder cards.
 6. Founder ↔ investor: the founder and the orchestrator press Interested on each other;
    the database trigger creates the match.
-7. Founder ↔ founder: the new founder and an earlier seeded founder press Interested on each
-   other's cards.
+7. Founder ↔ founder: the new founder and an earlier seeded founder press Interested on
+   each other's cards.
 8. Investor ↔ investor: the orchestrator and a fresh investor press Interested on each
    other.
 9. One-sided likes: an investor likes the new startup and a founder likes the fresh
@@ -34,29 +34,30 @@ gets the spec product events `productEvent()` sends, with the same properties:
 `profile_rejected`, `match_created` (one event per participant), `chat_opened` and
 `message_sent`. Every PostHog event carries `user_id`, `user_role`, `is_test_user: false` and
 keeps the person properties `user_role`, `is_test_user` and `registration_date` current, so
-accounts show up on the dashboard like real users. A repeated swipe with the same action sends
-no event, as in the app.
+seeded accounts show up on the dashboard like real users. A repeated swipe with the same
+action sends no event, as in the app.
 
 ## Daily returning activity
 
-`tick` only creates new accounts; it does not bring earlier ones back. `activity` does that:
-it signs existing accounts in again, records a couple of card views on the opposite side of the
-feed and one `pass` / `save` on a card that has never been swiped. It never sends an
-`Interested` swipe, so daily activity cannot create matches or hide incoming likes. Each
-session also sends one backend `$pageview` to `/discover`, because PostHog's web-analytics
-active-users metric only counts pageviews and accounts never open the app UI.
+`tick` only creates new accounts; it does not bring earlier ones back. `activity` does
+that: it signs existing managed accounts in again, records a couple of card views on the
+opposite side of the feed and one `pass` / `save` on a card that has never been swiped.
+It never sends an `Interested` swipe, so daily activity cannot create matches or hide
+incoming likes. Each session also sends one backend `$pageview` to `/discover`, because
+web analytics only sees sessions and background jobs never open the app UI. PostHog
+builds a session only for events that carry a valid UUIDv7 `$session_id`, so the job
+mints one per session.
 
-Every account account is recoverable without stored credentials:
+Every managed account is recoverable without stored credentials:
 
-- founder accounts: the dataset row (matched by card name) → `<account-slug>@<domain>`
-- investor accounts: the persona display name (matched by card index) → `inv-<index>@<domain>`
+- founder accounts: derived deterministically from the dataset row (matched by card name)
+- investor accounts: derived deterministically from the persona display name (matched by card index) → `inv-<index>@<domain>`
 - the orchestrator: `orchestrator@<domain>`
 
 Accounts are spread over a fixed number of **buckets** by contiguous slices of the
-email-sorted list. Each `/api/activity` invocation processes one bucket, so the account
-population signs in across the day instead of all at once. Slices are capped by
-`ACTIVITY_LIMIT` because Supabase allows roughly 30 sign-in requests per 5 minutes per
-IP.
+email-sorted list. Each `/api/activity` invocation processes one bucket, so managed
+accounts sign in across the day instead of all at once. Slices are capped by
+`ACTIVITY_LIMIT` because Supabase allows roughly 30 sign-in requests per 5 minutes per IP.
 
 Local runs:
 
@@ -70,7 +71,7 @@ npm run activity -- --all           # every bucket, five minutes apart
 rate limit. Override with `--delay-ms=`; pass `--delay-ms=0` only when the account count is
 small.
 
-Founder cards are matched back to the dataset by name, so renaming an account's card, deleting
+Founder cards are matched back to the dataset by name, so renaming a seeded card, deleting
 its account or changing `SEED_PASSWORD_SECRET` makes that account unreachable for activity.
 
 ## Datasets
@@ -110,7 +111,7 @@ the seeder picks it up with no code changes. Do not put credentials in this repo
 
 ## Setup
 
-Apply every migration in `supabase/migrations` in order before the first run. The factory
+Apply every migration in `supabase/migrations` in order before the first run. The service
 depends on `0011_fix_swipe_matching.sql` (reciprocal matches only), `0012_fix_signup_role.sql`
 (role on sign-up), `0013_likes_page.sql` (incoming likes), `0014_networking_matches.sql`
 (founder ↔ founder and investor ↔ investor matches) and `0015_battle_live_likes.sql`.
@@ -123,11 +124,11 @@ npm run plan                 # prints the first cards in the dataset; no network
 npm run tick -- --limit=1    # one account, end to end
 ```
 
-`SEED_PASSWORD_SECRET` is required and must stay stable: account passwords are derived from it,
-so changing it locks you out of accounts created earlier.
+`SEED_PASSWORD_SECRET` is required and must stay stable: account passwords are derived from
+it, so changing it locks you out of accounts created earlier.
 
-`SEED_EMAIL_DOMAIN` defaults to `seed.example.com`. While Supabase "Confirm email" is off
-no mail is sent. If you turn confirmation on, these addresses cannot be verified.
+While Supabase "Confirm email" is off no mail is sent. If you turn confirmation on,
+synthesized addresses cannot be verified.
 
 ## Deploy on Vercel (Hobby)
 
@@ -135,8 +136,8 @@ Vercel Hobby allows one cron run per **job** per day, but a project may have up 
 and each one can run at a different hour. `vercel.json` registers:
 
 - `GET /api/tick` at `0 8 * * *` — seeds today's new accounts.
-- `GET /api/activity` at `0 9 … 0 18 * * *` — ten jobs, one per bucket, so every account signs
-  in again over the day.
+- `GET /api/activity` at `0 9 … 0 18 * * *` — ten jobs, one per bucket, so every managed
+  account signs in again over the day.
 
 1. Push this folder as its own repository, or import the repo and set **Root Directory** to
    `backend`.
@@ -154,17 +155,17 @@ curl -H "Authorization: Bearer $CRON_SECRET" "https://<project>.vercel.app/api/a
 ```
 
 At full seed (~130 accounts) ten buckets hold ~13 accounts each, under `ACTIVITY_LIMIT=15`.
-Raising the account count past `buckets × limit` needs more cron jobs (or a higher limit) or the
-extra accounts are skipped that day.
+Raising the account count past `buckets × limit` needs more cron jobs (or a higher limit)
+or the extra accounts are skipped that day.
 
 ## Safety notes
 
-- Seeded accounts are **not** marked `is_test`, by request. They count as real users in Insights and
-  in the funnel. If that stops being desirable, flip the flag in `src/events.ts` and set
-  `is_test` when the profile is created.
+- Seeded accounts are **not** marked `is_test`, by request. They count as real users in
+  Insights and in the funnel. If that stops being desirable, flip the flag in
+  `src/events.ts` and set `is_test` when the profile is created.
 - Supabase rate-limits sign-ups per IP. A large backfill in one run will hit it; the tick
   stops on a rate-limit error and resumes on the next run.
 - The seeder is idempotent: cards are matched by name, accounts by email, and
   `owner_id` is unique, so re-running does not duplicate anything.
-- Removing an account is `delete_my_account` from that account's session; cascades clean up its card,
-  swipes, matches and messages.
+- Removing an account is `delete_my_account` from that account's session; cascades clean
+  up its card, swipes, matches and messages.
