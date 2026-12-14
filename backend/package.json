@@ -8,6 +8,7 @@
     "tick": "tsx src/cli.ts tick",
     "plan": "tsx src/cli.ts plan",
     "activity": "tsx src/cli.ts activity",
+    "simulate-history": "node --env-file=.env.local --import tsx src/simulate-history.ts",
     "extract": "node scripts/extract-nfactorial.mjs 2025",
     "typecheck": "tsc --noEmit"
   },

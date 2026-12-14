@@ -158,6 +158,13 @@ Manual run:
 curl -H "Authorization: Bearer $CRON_SECRET" "https://<project>.vercel.app/api/activity?bucket=3"
 ```
 
+### Historical analytics simulation
+
+`npm run simulate-history -- --dry-run` summarizes a deterministic 60-day BotFactory replay.
+Run `npm run simulate-history` to send it to PostHog. It uses synthetic `bot:` identities and
+sets `is_synthetic_activity: true`; it writes no Supabase rows or profile actions. PostHog's
+historical-migration batch mode is used so events retain their simulated timestamps.
+
 At full seed (~130 accounts) ten buckets hold ~13 accounts each, under `ACTIVITY_LIMIT=15`.
 Raising the account count past `buckets × limit` needs more cron jobs (or a higher limit)
 or the extra accounts are skipped that day.
