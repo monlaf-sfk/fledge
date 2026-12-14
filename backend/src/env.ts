@@ -42,7 +42,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   return {
     supabaseUrl: requiredAny(env, ["SUPABASE_URL"]),
     supabaseAnonKey: requiredAny(env, ["SUPABASE_ANON_KEY"]),
-    posthogKey: env.POSTHOG_KEY?.trim() ?? "",
+    posthogKey: firstEnv(env, ["POSTHOG_KEY", "NEXT_PUBLIC_POSTHOG_KEY"]) ?? "",
     posthogHost: env.POSTHOG_HOST?.trim() || "https://eu.i.posthog.com",
     emailDomain:
       firstEnv(env, ["SEED_EMAIL_DOMAIN", "BOT_EMAIL_DOMAIN"]) ||

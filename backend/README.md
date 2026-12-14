@@ -32,10 +32,14 @@ same names `track()` writes (`signup_completed`, `card_viewed`, `card_action`, â
 gets the spec product events `productEvent()` sends, with the same properties:
 `registration_completed`, `profile_viewed`, `profile_saved` / `profile_interested` /
 `profile_rejected`, `match_created` (one event per participant), `chat_opened` and
-`message_sent`. Every PostHog event carries `user_id`, `user_role`, `is_test_user: false` and
-keeps the person properties `user_role`, `is_test_user` and `registration_date` current, so
-seeded accounts show up on the dashboard like real users. A repeated swipe with the same
-action sends no event, as in the app.
+`message_sent`. Every seeded PostHog event carries `user_id`, `user_role`,
+`is_test_user: false` and `is_synthetic_activity: true`; person properties include those
+fields and `registration_date`. The main dashboard currently includes these synthetic
+accounts, so use `is_synthetic_activity` to distinguish them from organic activity. A
+repeated swipe with the same action sends no event, as in the app.
+
+PostHog capture uses `POSTHOG_KEY`, falling back to `NEXT_PUBLIC_POSTHOG_KEY` when the
+backend deployment shares the web app's project token.
 
 ## Daily returning activity
 

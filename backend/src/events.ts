@@ -86,8 +86,13 @@ async function capture(
         user_id: userId,
         user_role: role,
         is_test_user: false,
+        is_synthetic_activity: true,
         ...props,
-        $set: { user_role: role, is_test_user: false },
+        $set: {
+          user_role: role,
+          is_test_user: false,
+          is_synthetic_activity: true,
+        },
         ...(registeredAt
           ? { $set_once: { registration_date: registeredAt } }
           : {}),

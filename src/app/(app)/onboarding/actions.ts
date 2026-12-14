@@ -85,7 +85,7 @@ async function cleanupLogoFiles(
 }
 
 export async function saveFounder(_prev: OnboardingState, f: FormData): Promise<OnboardingState> {
-  const { supabase, userId, role, ownCardId, fullName, email, isTest } = await requireSession();
+  const { supabase, userId, role, ownCardId, fullName, email } = await requireSession();
   const { d } = await getDictionary();
   if (role !== "founder") return { error: d.onboarding.errors.founderOnly };
 
@@ -166,13 +166,13 @@ export async function saveFounder(_prev: OnboardingState, f: FormData): Promise<
       custom_industry: !(INDUSTRIES as readonly string[]).includes(card.industry),
       industry: card.industry,
     });
-    await registrationCompleted(supabase, userId, role, isTest);
+    await registrationCompleted(supabase, userId, role);
   }
   redirect(ownCardId ? "/account?saved=1" : "/discover");
 }
 
 export async function saveInvestor(_prev: OnboardingState, f: FormData): Promise<OnboardingState> {
-  const { supabase, userId, role, ownCardId, email, isTest } = await requireSession();
+  const { supabase, userId, role, ownCardId, email } = await requireSession();
   const { d } = await getDictionary();
   if (role !== "investor") return { error: d.onboarding.errors.investorOnly };
 
@@ -232,7 +232,7 @@ export async function saveInvestor(_prev: OnboardingState, f: FormData): Promise
   if (!ownCardId) {
     const custom = card.industries.filter((i) => !(INDUSTRIES as readonly string[]).includes(i));
     await track(supabase, userId, "profile_completed", { role, custom_industry: custom.length > 0, custom_industries: custom });
-    await registrationCompleted(supabase, userId, role, isTest);
+    await registrationCompleted(supabase, userId, role);
   }
   redirect(ownCardId ? "/account?saved=1" : "/discover");
 }
@@ -243,13 +243,10 @@ async function registrationCompleted(
   supabase: Awaited<ReturnType<typeof requireSession>>["supabase"],
   userId: string,
   role: string,
-  isTest: boolean,
 ) {
-  await productEvent(supabase, userId, "registration_completed", { user_role: role }, {
-    role,
-    is_test: isTest,
-    created_at: new Date().toISOString(),
-  });
+  // Let productEvent read the profile's real created_at; this must be stable set_once data,
+  // not the timestamp of the onboarding request that happened to fire the event.
+  await productEvent(supabase, userId, "registration_completed", { user_role: role });
 }
 
 // Funnel inside onboarding: which wizard step people reach. Fire-and-forget from the client.
